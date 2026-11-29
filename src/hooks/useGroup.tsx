@@ -1,0 +1,85 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { findGroupIdBySlug, subscribeGroup, subscribeMatches, subscribeMyMembership, subscribePlayers } from '@/services/db';
+import { useAuth } from '@/services/auth';
+import type { Group, Match, Member, Player } from '@/lib/types';
+import { sortMatchesDesc } from '@/lib/stats';
+
+interface GroupCtx {
+  group: Group;
+  players: Player[];
+  playersById: Map<string, Player>;
+  matches: Match[]; // del más nuevo al más viejo
+  member: Member | null;
+  isAdmin: boolean;
+  isOwner: boolean;
+  base: string; // "/g/<slug>"
+  nameOf: (id: string) => string;
+}
+
+const Ctx = createContext<GroupCtx | null>(null);
+
+type State =
+  | { status: 'loading' }
+  | { status: 'notfound' }
+  | { status: 'error'; message: string }
+  | { status: 'ready' };
+
+export function GroupProvider({ slug, children, fallback }: { slug: string; children: ReactNode; fallback: (s: State) => ReactNode }) {
+  const { user } = useAuth();
+  const [gid, setGid] = useState<string | null>(null);
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [group, setGroup] = useState<Group | null>(null);
+  const [players, setPlayers] = useState<Player[] | null>(null);
+  const [matches, setMatches] = useState<Match[] | null>(null);
+  const [member, setMember] = useState<Member | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setState({ status: 'loading' });
+    setGid(null); setGroup(null); setPlayers(null); setMatches(null);
+    findGroupIdBySlug(slug)
+      .then((id) => {
+        if (!alive) return;
+        if (!id) setState({ status: 'notfound' });
+        else setGid(id);
+      })
+      .catch((e) => alive && setState({ status: 'error', message: String(e?.message || e) }));
+    return () => { alive = false; };
+  }, [slug]);
+
+  useEffect(() => {
+    if (!gid) return;
+    const u1 = subscribeGroup(gid, (g) => (g ? setGroup(g) : setState({ status: 'notfound' })), (e) => setState({ status: 'error', message: e.message }));
+    const u2 = subscribePlayers(gid, setPlayers);
+    const u3 = subscribeMatches(gid, (m) => setMatches(sortMatchesDesc(m)));
+    return () => { u1(); u2(); u3(); };
+  }, [gid]);
+
+  useEffect(() => {
+    if (!gid || !user) { setMember(null); return; }
+    return subscribeMyMembership(gid, user.uid, setMember);
+  }, [gid, user]);
+
+  const value = useMemo<GroupCtx | null>(() => {
+    if (!group || !players || !matches) return null;
+    const playersById = new Map(players.map((p) => [p.id, p]));
+    const isAdmin = !!user && group.adminUids.includes(user.uid);
+    return {
+      group, players, playersById, matches, member,
+      isAdmin,
+      isOwner: !!user && group.ownerUid === user.uid,
+      base: `/g/${group.slug}`,
+      nameOf: (id) => playersById.get(id)?.name ?? 'Jugador borrado',
+    };
+  }, [group, players, matches, member, user]);
+
+  if (state.status !== 'loading' && state.status !== 'ready') return <>{fallback(state)}</>;
+  if (!value) return <>{fallback({ status: 'loading' })}</>;
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useGroup() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useGroup fuera de GroupProvider');
+  return c;
+}

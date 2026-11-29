@@ -1,0 +1,140 @@
+rules_version = '2';
+
+// Picaditos — reglas de seguridad
+// - Todo lo de un grupo (jugadores, partidos, tabla) es público para leer, con el link.
+// - Solo los admins del grupo pueden escribir jugadores y partidos.
+// - Solo el dueño (creador) del grupo puede nombrar o quitar admins.
+// - Los votos y links de votación los maneja únicamente el servidor (Cloud Functions).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function groupPath(gid) { return /databases/$(database)/documents/groups/$(gid); }
+    function groupData(gid) { return get(groupPath(gid)).data; }
+    function isOwner(gid) { return signedIn() && groupData(gid).ownerUid == uid(); }
+    function isAdmin(gid) { return signedIn() && uid() in groupData(gid).adminUids; }
+    function isMember(gid) {
+      return signedIn() && exists(/databases/$(database)/documents/groups/$(gid)/members/$(uid()));
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    function validGroup(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && d.slug is string && d.slug.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$')
+        && d.adminUids is list && d.adminUids.size() <= 20
+        && d.ownerUid in d.adminUids
+        && d.teams is list && d.teams.size() == 2
+        && d.points is map && d.schedule is map;
+    }
+
+    // Reserva de links únicos (/g/<slug>)
+    match /slugs/{slug} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupId', 'ownerUid'])
+        && request.resource.data.ownerUid == uid()
+        && getAfter(groupPath(request.resource.data.groupId)).data.slug == slug
+        && getAfter(groupPath(request.resource.data.groupId)).data.ownerUid == uid();
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerUid == uid();
+    }
+
+    // Para "Mis grupos": cada usuario puede leer sus propias membresías
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn() && resource.data.uid == uid();
+    }
+
+    match /groups/{gid} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && validGroup(request.resource.data)
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.adminUids == [uid()]
+        && !('reminder' in request.resource.data)
+        && getAfter(/databases/$(database)/documents/slugs/$(request.resource.data.slug)).data.groupId == gid;
+
+      // El dueño puede cambiar todo menos el dueño y el link.
+      // Los admins pueden cambiar la configuración, pero no la lista de admins.
+      // El campo "reminder" lo maneja solo el servidor.
+      allow update: if validGroup(request.resource.data)
+        && !changed().hasAny(['ownerUid', 'slug', 'createdAt', 'reminder'])
+        && (isOwner(gid) || (isAdmin(gid) && !changed().hasAny(['adminUids'])));
+
+      allow delete: if isOwner(gid);
+
+      // Código de invitación: solo lo ven los admins
+      match /private/{docId} {
+        allow read: if isAdmin(gid);
+        allow create: if signedIn() && getAfter(groupPath(gid)).data.ownerUid == uid();
+        allow update, delete: if isAdmin(gid);
+      }
+
+      match /members/{memberId} {
+        allow read: if isMember(gid);
+
+        // Unirse: con el código de invitación vigente, siempre como "member".
+        // El dueño crea su propio registro al crear el grupo.
+        allow create: if signedIn() && memberId == uid()
+          && request.resource.data.uid == uid()
+          && request.resource.data.groupId == gid
+          && (
+            (request.resource.data.role == 'member'
+              && request.resource.data.inviteCode == get(/databases/$(database)/documents/groups/$(gid)/private/invite).data.code)
+            || (request.resource.data.role == 'owner' && getAfter(groupPath(gid)).data.ownerUid == uid())
+          );
+
+        // Cada uno edita sus datos (y con qué jugador se identifica);
+        // el dueño cambia roles (admin / member).
+        allow update: if
+          (signedIn() && memberId == uid()
+            && changed().hasOnly(['displayName', 'photoURL', 'playerId', 'email']))
+          || (isOwner(gid) && memberId != uid()
+            && changed().hasOnly(['role'])
+            && request.resource.data.role in ['admin', 'member']);
+
+        // Irse del grupo (el dueño no puede irse) o que el dueño lo saque
+        allow delete: if (signedIn() && memberId == uid() && resource.data.role != 'owner')
+          || (isOwner(gid) && memberId != uid());
+      }
+
+      match /players/{playerId} {
+        allow read: if true;
+        allow create, update: if isAdmin(gid)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40;
+        allow delete: if isAdmin(gid);
+      }
+
+      // Mails de los jugadores (para mandar la votación). Privado.
+      match /contacts/{playerId} {
+        allow read, write: if isAdmin(gid);
+      }
+
+      match /matches/{matchId} {
+        allow read: if true;
+        allow create: if isAdmin(gid)
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.date is string
+          && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.teamA is list && request.resource.data.teamA.size() <= 30
+          && request.resource.data.teamB is list && request.resource.data.teamB.size() <= 30
+          && request.resource.data.scoreA is int && request.resource.data.scoreB is int
+          && !('voting' in request.resource.data);
+        allow update: if isAdmin(gid);
+        allow delete: if isAdmin(gid);
+
+        match /voteTokens/{token} { allow read, write: if false; }
+        // Conteo parcial mientras la votación está abierta: solo lo ven los admins
+        match /live/{docId} { allow read: if isAdmin(gid); allow write: if false; }
+        match /votes/{voterId} { allow read, write: if false; }
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
