@@ -17,7 +17,7 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import type { User } from 'firebase/auth';
 import { db, functions } from '@/firebase';
-import type { Group, Match, Member, Player } from '@/lib/types';
+import type { Group, Match, Member, Payment, Player } from '@/lib/types';
 import { randomCode } from '@/lib/utils';
 
 // ---------- Grupos ----------
@@ -197,6 +197,25 @@ export async function deletePlayer(gid: string, id: string) {
   await batch.commit();
 }
 
+/** Un jugador vinculado cambia su propia foto. */
+export async function updateMyPhoto(gid: string, playerId: string, photoUrl: string) {
+  await updateDoc(doc(db, 'groups', gid, 'players', playerId), { photoUrl });
+}
+
+/** Alta de varios jugadores de una (lista pegada). */
+export async function addPlayersBulk(gid: string, names: string[], regular = true) {
+  const batch = writeBatch(db);
+  const now = Date.now();
+  const ids: string[] = [];
+  names.slice(0, 100).forEach((name, i) => {
+    const ref = doc(collection(db, 'groups', gid, 'players'));
+    ids.push(ref.id);
+    batch.set(ref, { name: name.slice(0, 40), regular, position: '', photoUrl: '', createdAt: now + i });
+  });
+  await batch.commit();
+  return ids;
+}
+
 export function subscribeContacts(gid: string, cb: (c: Record<string, string>) => void) {
   return onSnapshot(
     collection(db, 'groups', gid, 'contacts'),
@@ -270,3 +289,19 @@ export const castVote = (p: { groupId: string; matchId: string; token?: string; 
 
 export const resendVoteEmails = (p: { groupId: string; matchId: string }) =>
   httpsCallable<typeof p, { sent: number }>(functions, 'startVoting')(p).then((r) => r.data);
+
+// ---------- Plan Pro (pago simulado) ----------
+
+export const simulateCheckout = (p: { groupId: string; currency: 'ARS' | 'USD'; card: string }) =>
+  httpsCallable<typeof p, { until: number; paymentId: string }>(functions, 'simulateCheckout')(p).then((r) => r.data);
+
+export const simulateCancel = (p: { groupId: string }) =>
+  httpsCallable<typeof p, { ok: true }>(functions, 'simulateCancel')(p).then((r) => r.data);
+
+export function subscribePayments(gid: string, cb: (p: Payment[]) => void) {
+  return onSnapshot(
+    collection(db, 'groups', gid, 'payments'),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Payment).sort((a, b) => b.at - a.at)),
+    () => cb([]),
+  );
+}

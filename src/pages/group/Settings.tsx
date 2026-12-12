@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Copy, Crown, LogOut, RefreshCw, Shield, Trash2, UserMinus } from 'lucide-react';
+import { Copy, Crown, Download, Lock, LogOut, RefreshCw, Shield, Trash2, UserMinus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { downloadText, matchesToCsv } from '@/lib/csv';
 import { toast } from 'sonner';
 import { useGroup } from '@/hooks/useGroup';
 import { useAuth } from '@/services/auth';
@@ -139,8 +141,12 @@ function ConfigCard() {
 }
 
 export default function Settings() {
-  const { group, member, isAdmin, isOwner, players, base } = useGroup();
+  const { group, member, isAdmin, isOwner, players, base, matches, pro } = useGroup();
   const { user, signIn } = useAuth();
+  const exportCsv = () => {
+    downloadText(matchesToCsv(matches, players, [group.teams[0].name, group.teams[1].name]), `${group.slug}-historial.csv`);
+    toast.success('Historial descargado');
+  };
   const nav = useNavigate();
 
   return (
@@ -183,6 +189,22 @@ export default function Settings() {
       {isAdmin && <InviteCard />}
       {member && <MembersCard />}
       {isAdmin && <ConfigCard />}
+
+      {isAdmin && (
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="font-bold flex items-center gap-2">Exportar historial {!pro && <span className="text-[10px] font-black uppercase tracking-widest text-accent bg-accent/10 rounded px-1.5 py-0.5">Pro</span>}</p>
+              <p className="text-sm text-gray-400 mt-1">Todos los partidos en un archivo para Excel o Google Sheets ({matches.length} partidos).</p>
+            </div>
+            {pro ? (
+              <Button variant="outline" onClick={exportCsv} disabled={!matches.length}><Download size={15} /> CSV</Button>
+            ) : (
+              <Link to={`${base}/pro`}><Button variant="ghost"><Lock size={15} /> Ver Pro</Button></Link>
+            )}
+          </div>
+        </Card>
+      )}
 
       {isOwner && (
         <Card className="p-5 border-red-500/20">

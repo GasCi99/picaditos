@@ -17,6 +17,9 @@ import PlayerProfile from '@/pages/group/PlayerProfile';
 import LoadMatch from '@/pages/group/LoadMatch';
 import Settings from '@/pages/group/Settings';
 import Vote from '@/pages/group/Vote';
+import TeamBuilder from '@/pages/group/TeamBuilder';
+import Pro from '@/pages/group/Pro';
+import YearReview from '@/pages/group/YearReview';
 import { Link } from 'react-router-dom';
 
 function GroupRoutes() {
@@ -49,6 +52,9 @@ function GroupRoutes() {
           <Route path="cargar/:matchId" element={<LoadMatch />} />
           <Route path="ajustes" element={<Settings />} />
           <Route path="votar/:matchId" element={<Vote />} />
+          <Route path="equipos" element={<TeamBuilder />} />
+          <Route path="pro" element={<Pro />} />
+          <Route path="resumen/:year" element={<YearReview />} />
           <Route path="*" element={<Navigate to="." replace />} />
         </Route>
       </Routes>

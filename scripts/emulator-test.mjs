@@ -20,6 +20,10 @@ const denied = async (name, fn) => {
 };
 const assert = (c, m) => { if (!c) throw new Error(m || 'assert'); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Solo se mira lo que este run escribió en el log del emulador
+import { readFileSync, statSync } from 'fs';
+const LOG_START = process.env.EMU_LOG ? statSync(process.env.EMU_LOG).size : 0;
+const readLog = () => readFileSync(process.env.EMU_LOG).subarray(LOG_START).toString('utf8');
 
 async function client(name, user) {
   const app = initializeApp({ apiKey: 'demo', projectId: PROJECT }, name);
@@ -139,7 +143,7 @@ async function main() {
   // Nacho, Pedro, Juan, Lucas por contacto + Beto por su cuenta = 5 (Tomi no tiene mail)
   await expect('se invita a los 5 jugadores con mail', () => assert(m.voting.invited === 5, `invited=${m.voting.invited}`));
   await expect('el log muestra los mails enviados', async () => {
-    const log = (await import('fs')).readFileSync(process.env.EMU_LOG, 'utf8');
+    const log = readLog();
     assert(/mail simulado\] Para: nacho@test.com/.test(log) && new RegExp(`mail simulado\\] Para: ${beto.uid}@test.com`).test(log), 'no se ven en el log');
   });
   const tokensDoc = await adminGet(`groups/${gid}/matches/${mref.id}/voteTokens`);
@@ -192,6 +196,69 @@ async function main() {
   await expect('ya no se puede votar', async () => {
     try { await vote(anon, tokenOf[pids.Lucas], pids.Nacho); throw new Error('se permitió'); } catch (e) { assert(/cerrada/.test(e.message), e.message); }
   });
+
+  console.log('\nAnuncio de la figura por mail');
+  await expect('al cerrarse la votación se avisa a todos quién fue la figura', async () => {
+    let log = '';
+    for (let i = 0; i < 20; i++) { log = readLog(); if (/fue la figura · Los Martes/.test(log)) break; await sleep(500); }
+    const hits = log.match(/mail simulado\] Para: [^|]+\| ⭐ Juan[^|]*fue la figura/g) ?? [];
+    assert(hits.length >= 5, `anuncios=${hits.length}`);
+  });
+  await expect('el anuncio sale una sola vez aunque se edite el partido', async () => {
+    const count = () => (readLog().match(/⭐ Juan[^|]*fue la figura/g) ?? []).length;
+    const before = count();
+    await updateDoc(doc(ana.db, 'groups', gid, 'matches', mref.id), { notes: 'golazo de Juan' });
+    await sleep(2500);
+    assert(count() === before, `${before} -> ${count()}`);
+    const mm = (await getDoc(doc(anon.db, 'groups', gid, 'matches', mref.id))).data();
+    assert(mm.voting.announced === true, 'announced no marcado');
+  });
+
+  console.log('\nFotos de jugadores');
+  const tinyPhoto = 'data:image/webp;base64,' + 'A'.repeat(2000);
+  await expect('Ana (admin) sube la foto de Nacho', () => updateDoc(doc(ana.db, 'groups', gid, 'players', pids.Nacho), { photoUrl: tinyPhoto }));
+  await expect('Beto cambia su propia foto', () => updateDoc(doc(beto.db, 'groups', gid, 'players', pids.Beto), { photoUrl: tinyPhoto }));
+  await denied('Beto no puede cambiar la foto de otro', () => updateDoc(doc(beto.db, 'groups', gid, 'players', pids.Juan), { photoUrl: tinyPhoto }));
+  await denied('Beto no puede cambiarse el nombre (solo la foto)', () => updateDoc(doc(beto.db, 'groups', gid, 'players', pids.Beto), { name: 'Messi' }));
+  await denied('una foto demasiado pesada se rechaza', () => updateDoc(doc(ana.db, 'groups', gid, 'players', pids.Pedro), { photoUrl: 'x'.repeat(130000) }));
+  await denied('un extraño no cambia fotos', () => updateDoc(doc(evil.db, 'groups', gid, 'players', pids.Beto), { photoUrl: tinyPhoto }));
+
+  console.log('\nPlan Pro (pago simulado)');
+  await denied('nadie puede ponerse Pro escribiendo directo', () => updateDoc(doc(owner.db, 'groups', gid), { plan: { tier: 'pro', until: 9e12 } }));
+  await denied('nadie puede inventar un pago', () => setDoc(doc(collection(owner.db, 'groups', gid, 'payments')), { amount: 1 }));
+  await expect('Beto (miembro) no puede pagar Pro', async () => {
+    try { await beto.call('simulateCheckout', { groupId: gid, currency: 'ARS', card: '4242424242424242' }); throw new Error('se permitió'); }
+    catch (e) { assert(/admins/.test(e.message), e.message); }
+  });
+  await expect('la tarjeta de prueba …0002 se rechaza', async () => {
+    try { await ana.call('simulateCheckout', { groupId: gid, currency: 'ARS', card: '4000000000000002' }); throw new Error('se permitió'); }
+    catch (e) { assert(/rechazado/.test(e.message), e.message); }
+  });
+  await expect('Ana (admin) paga Pro con la tarjeta de prueba', () => ana.call('simulateCheckout', { groupId: gid, currency: 'ARS', card: '4242 4242 4242 4242' }));
+  await expect('el grupo queda Pro por un año', async () => {
+    const gg = (await getDoc(doc(anon.db, 'groups', gid))).data();
+    const days = (gg.plan.until - Date.now()) / 86400000;
+    assert(gg.plan.tier === 'pro' && gg.plan.simulated && days > 364 && days < 366, JSON.stringify(gg.plan));
+  });
+  await expect('el pago queda registrado y lo ven los admins', async () => {
+    const ps = await getDocs(collection(ana.db, 'groups', gid, 'payments'));
+    assert(ps.size === 1 && ps.docs[0].data().amount === 8000 && /simulado/.test(ps.docs[0].data().method), JSON.stringify(ps.docs[0]?.data()));
+  });
+  await denied('Beto no ve los pagos', () => getDocs(collection(beto.db, 'groups', gid, 'payments')));
+  await expect('pagar de nuevo extiende otro año', async () => {
+    await owner.call('simulateCheckout', { groupId: gid, currency: 'USD', card: '4242424242424242' });
+    const gg = (await getDoc(doc(anon.db, 'groups', gid))).data();
+    assert((gg.plan.until - Date.now()) / 86400000 > 729, JSON.stringify(gg.plan));
+  });
+  await expect('Ana (admin) no puede cancelar el plan', async () => {
+    try { await ana.call('simulateCancel', { groupId: gid }); throw new Error('se permitió'); } catch (e) { assert(/dueño/.test(e.message), e.message); }
+  });
+  await expect('el dueño cancela y vuelve a gratis', async () => {
+    await owner.call('simulateCancel', { groupId: gid });
+    const gg = (await getDoc(doc(anon.db, 'groups', gid))).data();
+    assert(gg.plan.tier === 'free', JSON.stringify(gg.plan));
+  });
+  await expect('el admin sigue pudiendo editar la config sin tocar el plan', () => updateDoc(doc(ana.db, 'groups', gid), { votingHours: 48 }));
 
   console.log('\nRecordatorio a los admins');
   // Partido el martes 1/12/2026 23:00 ARG = 2/12 02:00 UTC; termina 03:00; recordatorio desde 04:00 UTC

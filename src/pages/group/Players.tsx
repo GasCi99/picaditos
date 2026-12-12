@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Plus, Users } from 'lucide-react';
+import { Camera, ClipboardPaste, Mail, Plus, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGroup } from '@/hooks/useGroup';
-import { addPlayer, deletePlayer, subscribeContacts, updatePlayer } from '@/services/db';
+import { addPlayer, addPlayersBulk, deletePlayer, subscribeContacts, updatePlayer } from '@/services/db';
+import { parseNameList, norm } from '@/lib/paste';
+import { fileToAvatar } from '@/lib/image';
+import { AdBanner } from '@/components/Ads';
 import { Avatar, Button, Card, Empty, Modal, PageTitle, Toggle } from '@/components/ui';
 import { computeTable } from '@/lib/stats';
 import { POSITIONS, type Player } from '@/lib/types';
@@ -18,6 +21,41 @@ export default function Players() {
   const [editing, setEditing] = useState<Player | 'new' | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [saving, setSaving] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState('');
+  const [bulkRegular, setBulkRegular] = useState(true);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const known = useMemo(() => new Set(players.map((p) => norm(p.name))), [players]);
+  const bulkNames = useMemo(() => parseNameList(bulkText), [bulkText]);
+  const bulkNew = bulkNames.filter((n) => !known.has(norm(n)));
+
+  const pickPhoto = async (file?: File) => {
+    if (!file) return;
+    try {
+      const url = await fileToAvatar(file);
+      setDraft((d) => ({ ...d, photoUrl: url }));
+    } catch {
+      toast.error('No pudimos leer esa imagen');
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const saveBulk = async () => {
+    if (!bulkNew.length) return;
+    setSaving(true);
+    try {
+      await addPlayersBulk(group.id, bulkNew, bulkRegular);
+      toast.success(`${bulkNew.length} jugador${bulkNew.length === 1 ? '' : 'es'} agregado${bulkNew.length === 1 ? '' : 's'}`);
+      setBulkOpen(false);
+      setBulkText('');
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   useEffect(() => (isAdmin ? subscribeContacts(group.id, setContacts) : undefined), [isAdmin, group.id]);
 
@@ -101,7 +139,12 @@ export default function Players() {
   return (
     <div>
       <PageTitle title="Jugadores" subtitle={`Estadísticas ${season}`}
-        action={isAdmin && <Button onClick={() => open('new')}><Plus size={16} /> <span className="hidden sm:inline">Nuevo</span></Button>} />
+        action={isAdmin && (
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => setBulkOpen(true)}><ClipboardPaste size={16} /> <span className="hidden sm:inline">Pegar lista</span></Button>
+            <Button onClick={() => open('new')}><Plus size={16} /> <span className="hidden sm:inline">Nuevo</span></Button>
+          </div>
+        )} />
       {isAdmin && players.length > 0 && (
         <p className="text-xs text-gray-500 -mt-3 mb-6">
           {Object.keys(contacts).length} de {players.length} con mail para votar la figura. Los mails solo los ven los admins.
@@ -112,13 +155,24 @@ export default function Players() {
       ) : (
         <div className="space-y-8">
           {section('Plantel', players.filter((p) => p.regular))}
+          <AdBanner slot="jugadores" />
           {section('Invitados', players.filter((p) => !p.regular))}
         </div>
       )}
 
       <Modal open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'Nuevo jugador' : 'Editar jugador'}>
         <div className="space-y-4">
-          <div className="flex justify-center"><Avatar name={draft.name || '?'} src={draft.photoUrl || undefined} size={72} /></div>
+          <div className="flex flex-col items-center gap-2">
+            <button type="button" onClick={() => fileRef.current?.click()} className="relative" aria-label="Subir foto">
+              <Avatar name={draft.name || '?'} src={draft.photoUrl || undefined} size={80} />
+              <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-black grid place-items-center border-4 border-surface"><Camera size={14} /></span>
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
+            <div className="flex gap-3 text-xs">
+              <button type="button" onClick={() => fileRef.current?.click()} className="text-primary font-bold">{draft.photoUrl ? 'Cambiar foto' : 'Subir foto'}</button>
+              {draft.photoUrl && <button type="button" onClick={() => setDraft({ ...draft, photoUrl: '' })} className="text-gray-500 hover:text-red-400 flex items-center gap-1"><Trash2 size={11} /> Sacar</button>}
+            </div>
+          </div>
           <div>
             <label className="label" htmlFor="pname">Nombre o apodo</label>
             <input id="pname" className="field" maxLength={40} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} autoFocus />
@@ -128,7 +182,7 @@ export default function Players() {
             <input id="pemail" type="email" className="field" placeholder="opcional" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
             <p className="text-[11px] text-gray-500 mt-1">Si el jugador se une al grupo y dice quién es, se usa el mail de su cuenta.</p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div>
             <div>
               <label className="label" htmlFor="ppos">Posición</label>
               <select id="ppos" className="field" value={draft.position} onChange={(e) => setDraft({ ...draft, position: e.target.value as Player['position'] })}>
@@ -136,14 +190,31 @@ export default function Players() {
                 {POSITIONS.map((p) => <option key={p}>{p}</option>)}
               </select>
             </div>
-            <div>
-              <label className="label" htmlFor="pphoto">Foto (link)</label>
-              <input id="pphoto" className="field" placeholder="https://…" value={draft.photoUrl} onChange={(e) => setDraft({ ...draft, photoUrl: e.target.value })} />
-            </div>
           </div>
           <Toggle checked={draft.regular} onChange={(b) => setDraft({ ...draft, regular: b })} label="Del plantel" hint="Desactivalo para invitados que vienen cada tanto." />
           <Button className="w-full" onClick={save} loading={saving} disabled={!draft.name.trim()}>Guardar</Button>
           {editing !== 'new' && <Button variant="danger" className="w-full" onClick={remove}>Borrar jugador</Button>}
+        </div>
+      </Modal>
+
+      <Modal open={bulkOpen} onClose={() => setBulkOpen(false)} title="Pegar lista de jugadores">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-400">Pegá la lista del grupo de WhatsApp tal cual: un nombre por línea, o separados por comas. Los números y viñetas se ignoran.</p>
+          <textarea className="field min-h-40 font-mono text-sm" autoFocus value={bulkText} onChange={(e) => setBulkText(e.target.value)}
+            placeholder={'1. Juan\n2. Pedro\n3. Tincho ✅\n4. El Ruso'} />
+          {bulkNames.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {bulkNames.map((n) => {
+                const exists = known.has(norm(n));
+                return <span key={n} className={exists ? 'px-2.5 py-1 rounded-full text-xs bg-white/5 text-gray-500 line-through' : 'px-2.5 py-1 rounded-full text-xs bg-primary/15 text-primary font-bold'}>{n}</span>;
+              })}
+            </div>
+          )}
+          {bulkNames.length > bulkNew.length && <p className="text-xs text-gray-500">Los tachados ya existen y no se duplican.</p>}
+          <Toggle checked={bulkRegular} onChange={setBulkRegular} label="Son del plantel" hint="Desactivalo si son invitados." />
+          <Button className="w-full" onClick={saveBulk} loading={saving} disabled={!bulkNew.length}>
+            Agregar {bulkNew.length || ''} jugador{bulkNew.length === 1 ? '' : 'es'}
+          </Button>
         </div>
       </Modal>
     </div>

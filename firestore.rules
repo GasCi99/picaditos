@@ -18,6 +18,11 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/groups/$(gid)/members/$(uid()));
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function myPlayerId(gid) {
+      return get(/databases/$(database)/documents/groups/$(gid)/members/$(uid())).data.get('playerId', null);
+    }
+    // Fotos: se guardan comprimidas (~10-30 KB) dentro del jugador
+    function validPhoto(d) { return !('photoUrl' in d) || (d.photoUrl is string && d.photoUrl.size() < 120000); }
 
     function validGroup(d) {
       return d.name is string && d.name.size() > 0 && d.name.size() <= 60
@@ -53,13 +58,14 @@ service cloud.firestore {
         && request.resource.data.ownerUid == uid()
         && request.resource.data.adminUids == [uid()]
         && !('reminder' in request.resource.data)
+        && !('plan' in request.resource.data)
         && getAfter(/databases/$(database)/documents/slugs/$(request.resource.data.slug)).data.groupId == gid;
 
       // El dueño puede cambiar todo menos el dueño y el link.
       // Los admins pueden cambiar la configuración, pero no la lista de admins.
       // El campo "reminder" lo maneja solo el servidor.
       allow update: if validGroup(request.resource.data)
-        && !changed().hasAny(['ownerUid', 'slug', 'createdAt', 'reminder'])
+        && !changed().hasAny(['ownerUid', 'slug', 'createdAt', 'reminder', 'plan'])
         && (isOwner(gid) || (isAdmin(gid) && !changed().hasAny(['adminUids'])));
 
       allow delete: if isOwner(gid);
@@ -104,8 +110,19 @@ service cloud.firestore {
         allow create, update: if isAdmin(gid)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 40;
+          && request.resource.data.name.size() <= 40
+          && validPhoto(request.resource.data);
+        // Cada jugador puede cambiar su propia foto (si se vinculó como "soy yo")
+        allow update: if isMember(gid) && myPlayerId(gid) == playerId
+          && changed().hasOnly(['photoUrl'])
+          && validPhoto(request.resource.data);
         allow delete: if isAdmin(gid);
+      }
+
+      // Pagos (simulados por ahora): los escribe solo el servidor
+      match /payments/{paymentId} {
+        allow read: if isAdmin(gid);
+        allow write: if false;
       }
 
       // Mails de los jugadores (para mandar la votación). Privado.

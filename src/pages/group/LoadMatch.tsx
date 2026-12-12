@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Minus, Plus, Search, Star, UserPlus, Vote } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ClipboardPaste, Minus, Plus, Search, Shuffle, Star, UserPlus, Vote } from 'lucide-react';
+import PasteMatch, { type PasteResult } from '@/components/PasteMatch';
 import { toast } from 'sonner';
 import { useGroup } from '@/hooks/useGroup';
 import { useAuth } from '@/services/auth';
@@ -43,12 +44,15 @@ export default function LoadMatch() {
   const { user } = useAuth();
   const nav = useNavigate();
   const editing = matchId ? matches.find((m) => m.id === matchId) : undefined;
+  // Equipos que vienen armados desde "Armar equipos"
+  const prefill = (useLocation().state as { teamA?: string[]; teamB?: string[] } | null) ?? null;
+  const [pasteOpen, setPasteOpen] = useState(false);
 
   const [date, setDate] = useState(editing?.date ?? defaultDate(group.schedule));
   const [side, setSide] = useState<Record<string, Side>>(() => {
     const s: Record<string, Side> = {};
-    editing?.teamA.forEach((id) => (s[id] = 'A'));
-    editing?.teamB.forEach((id) => (s[id] = 'B'));
+    (editing?.teamA ?? prefill?.teamA ?? []).forEach((id) => (s[id] = 'A'));
+    (editing?.teamB ?? prefill?.teamB ?? []).forEach((id) => (s[id] = 'B'));
     return s;
   });
   const [goals, setGoals] = useState<Record<string, number>>(editing?.goals ?? {});
@@ -106,6 +110,20 @@ export default function LoadMatch() {
     }
   };
 
+  const applyPaste = (r: PasteResult) => {
+    const s: Record<string, Side> = {};
+    r.teamA.forEach((id) => (s[id] = 'A'));
+    r.teamB.forEach((id) => (s[id] = 'B'));
+    setSide(s);
+    setGoals(r.goals);
+    const sum = (ids: string[]) => ids.reduce((a, id) => a + (r.goals[id] || 0), 0);
+    const sa = r.scoreA ?? sum(r.teamA), sb = r.scoreB ?? sum(r.teamB);
+    setManualScore(sa !== sum(r.teamA) || sb !== sum(r.teamB) ? { A: sa, B: sb } : null);
+    if (r.date) setDate(r.date);
+    if (r.motm) { setMotm(r.motm); setVoteByMail(false); }
+    toast.success('Listo: revisá y guardá');
+  };
+
   const save = async () => {
     if (!user) return;
     if (teamA.length === 0 || teamB.length === 0) return toast.error('Poné al menos un jugador en cada equipo');
@@ -133,7 +151,7 @@ export default function LoadMatch() {
       } else {
         const id = await createMatch(group.id, user.uid, data);
         toast.success(voteByMail ? 'Partido cargado. Se mandan los mails para votar la figura.' : 'Partido cargado');
-        nav(`${base}/partido/${id}`);
+        nav(`${base}/partido/${id}?nuevo=1`);
       }
     } catch (e) {
       toast.error(errorMessage(e));
@@ -174,6 +192,23 @@ export default function LoadMatch() {
       <PageTitle title={editing ? 'Editar partido' : 'Cargar partido'} subtitle={group.name} />
 
       <div className="space-y-5">
+        {!editing && (
+          <div className="grid grid-cols-2 gap-3">
+            <button onClick={() => setPasteOpen(true)}
+              className="flex flex-col items-start gap-1 p-4 rounded-2xl border border-primary/30 bg-primary/5 hover:bg-primary/10 text-left">
+              <ClipboardPaste className="text-primary" size={20} />
+              <span className="font-bold text-sm">Pegar el partido</span>
+              <span className="text-[11px] text-gray-400 leading-tight">Copiá el mensaje de WhatsApp y listo</span>
+            </button>
+            <Link to={`${base}/equipos`}
+              className="flex flex-col items-start gap-1 p-4 rounded-2xl border border-white/10 hover:bg-white/5">
+              <Shuffle className="text-gray-300" size={20} />
+              <span className="font-bold text-sm">Armar equipos</span>
+              <span className="text-[11px] text-gray-400 leading-tight">Pegá quiénes vienen y te los arma parejos</span>
+            </Link>
+          </div>
+        )}
+        <PasteMatch open={pasteOpen} onClose={() => setPasteOpen(false)} onApply={applyPaste} />
         <Card className="p-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <label className="label mb-0" htmlFor="date">Fecha</label>
           <input id="date" type="date" className="field max-w-48" value={date} onChange={(e) => setDate(e.target.value)} required />

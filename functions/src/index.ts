@@ -3,12 +3,13 @@ import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { defineSecret, defineString } from 'firebase-functions/params';
-import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { reminderDue } from '../../src/lib/schedule';
 import type { Group, Match, Member } from '../../src/lib/types';
 import { reminderEmail, resultEmail, sendMail, voteEmail, type MailConfig } from './mail';
+import { PRO_PRICES } from '../../src/lib/plans';
 
 initializeApp();
 const db = getFirestore();
@@ -325,3 +326,81 @@ if (process.env.FUNCTIONS_EMULATOR === 'true') {
     return { ok: true };
   });
 }
+
+// ------------------------------------------------------------------
+// Anuncio de la figura por mail a todo el partido
+// ------------------------------------------------------------------
+
+/** Cuando un partido queda con figura (por votación o elegida por un admin), se avisa por mail una sola vez. */
+export const onMatchUpdated = onDocumentUpdated(
+  { document: 'groups/{gid}/matches/{mid}', secrets },
+  async (event) => {
+    const before = event.data?.before.data() as Match | undefined;
+    const after = event.data?.after.data() as Match | undefined;
+    if (!before || !after) return;
+    if (!after.motm || before.motm === after.motm) return;
+    if (!after.voting || after.voting.status !== 'closed' || after.voting.announced) return;
+    const ref = event.data!.after.ref;
+    // Marca primero para no mandar dos veces si la función se reintenta
+    const claimed = await db.runTransaction(async (tx) => {
+      const cur = (await tx.get(ref)).data() as Match;
+      if (cur.voting?.announced) return false;
+      tx.update(ref, { 'voting.announced': true });
+      return true;
+    });
+    if (!claimed) return;
+    const gid = event.params.gid;
+    const group = await loadGroup(gid);
+    const players = [...new Set([...after.teamA, ...after.teamB])];
+    const [emails, names] = await Promise.all([emailsForPlayers(gid, players), playerNames(gid)]);
+    const winner = names.get(after.motm) ?? '';
+    const votes = after.voting.tally?.[after.motm];
+    const { subject, html } = resultEmail({
+      groupName: group.name,
+      dateLabel: dateLabel(after.date),
+      winner: votes ? `${winner} (${votes} ${votes === 1 ? 'voto' : 'votos'})` : winner,
+      link: `${appUrl()}/g/${group.slug}/partido/${event.params.mid}`,
+    });
+    const cfg = mailCfg();
+    let sent = 0;
+    for (const email of emails.values()) if (await sendMail(cfg, email, subject, html)) sent++;
+    logger.info(`Figura anunciada ${group.slug}/${event.params.mid}: ${winner} (${sent} mails)`);
+  },
+);
+
+// ------------------------------------------------------------------
+// Plan Pro — PAGO SIMULADO
+// Cuando se conecte Mercado Pago / Stripe, esto se reemplaza por el webhook del
+// proveedor, que escribe exactamente lo mismo (plan + registro del pago).
+// ------------------------------------------------------------------
+
+export const simulateCheckout = onCall(async (req: CallableRequest<{ groupId: string; currency?: 'ARS' | 'USD'; card?: string }>) => {
+  const { groupId, currency = 'ARS', card = '' } = req.data ?? ({} as never);
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
+  const group = await loadGroup(groupId);
+  if (!group.adminUids.includes(req.auth.uid)) throw new HttpsError('permission-denied', 'Solo los admins pueden activar Pro.');
+  // Tarjeta de prueba que "rechaza" el pago, para probar ese caso
+  if (card.replace(/\D/g, '').endsWith('0002')) throw new HttpsError('failed-precondition', 'Pago rechazado (tarjeta de prueba que rechaza).');
+  const price = PRO_PRICES[currency] ?? PRO_PRICES.ARS;
+  const now = Date.now();
+  const from = group.plan?.tier === 'pro' && group.plan.until > now ? group.plan.until : now;
+  const until = from + 365 * 86400_000;
+  const payRef = groupRef(groupId).collection('payments').doc();
+  const batch = db.batch();
+  batch.set(payRef, {
+    amount: price.amount, currency, method: `${price.method} (simulado)`, months: 12,
+    byUid: req.auth.uid, at: now, simulated: true,
+  });
+  batch.update(groupRef(groupId), { plan: { tier: 'pro', since: group.plan?.since ?? now, until, simulated: true } });
+  await batch.commit();
+  logger.info(`Pro simulado activado: ${group.slug} hasta ${new Date(until).toISOString()}`);
+  return { until, paymentId: payRef.id };
+});
+
+export const simulateCancel = onCall(async (req: CallableRequest<{ groupId: string }>) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
+  const group = await loadGroup(req.data?.groupId);
+  if (group.ownerUid !== req.auth.uid) throw new HttpsError('permission-denied', 'Solo el dueño puede cancelar el plan.');
+  await groupRef(group.id).update({ plan: { tier: 'free', since: Date.now(), until: 0, simulated: true } });
+  return { ok: true };
+});

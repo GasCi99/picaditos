@@ -1,17 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Mail, Pencil, Star, Trash2, Vote } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Copy, Image as ImageIcon, Mail, Pencil, Star, Trash2, Vote } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGroup } from '@/hooks/useGroup';
 import MatchCard from '@/components/MatchCard';
 import { Button, Card, Empty, Modal } from '@/components/ui';
 import { closeVoting, deleteMatch, resendVoteEmails, subscribeLiveTally } from '@/services/db';
-import { cn, errorMessage } from '@/lib/utils';
+import { cn, errorMessage, formatMatchDate } from '@/lib/utils';
+import { AdInterstitial } from '@/components/Ads';
+import { canvasToBlob, drawResultCard, resultText, shareImage, type ShareCardData } from '@/lib/shareCard';
+import type { Match } from '@/lib/types';
 
 export default function MatchDetail() {
   const { matchId = '' } = useParams();
-  const { matches, group, isAdmin, base, nameOf, member } = useGroup();
+  const { matches, group, isAdmin, base, nameOf, member, pro } = useGroup();
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const justSaved = params.get('nuevo') === '1';
+  const [adOpen, setAdOpen] = useState(justSaved && !pro);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const dismissNew = () => setAdOpen(false);
   const m = matches.find((x) => x.id === matchId);
   const [pickOpen, setPickOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,6 +39,37 @@ export default function MatchDetail() {
   const tally = Object.entries(tallyMap).sort((a, b) => b[1] - a[1]);
   const amIn = member?.playerId && (m.teamA.includes(member.playerId) || m.teamB.includes(member.playerId));
 
+  const cardData = (mm: Match): ShareCardData => {
+    const scorers = (ids: string[]) => ids.filter((id) => mm.goals[id]).sort((x, y) => mm.goals[y] - mm.goals[x])
+      .map((id) => `${nameOf(id)}${mm.goals[id] > 1 ? ` x${mm.goals[id]}` : ''}`);
+    const [ta, tb] = group.teams;
+    return {
+      groupName: group.name,
+      date: formatMatchDate(mm.date, { weekday: true, year: true }),
+      teamA: { name: ta.name, color: ta.color, score: mm.scoreA, scorers: scorers(mm.teamA) },
+      teamB: { name: tb.name, color: tb.color, score: mm.scoreB, scorers: scorers(mm.teamB) },
+      motm: mm.motm ? nameOf(mm.motm) : null,
+    };
+  };
+  const link = `${location.origin}${base}/partido/${m.id}`;
+  const openPreview = () => setPreview(drawResultCard(cardData(m)).toDataURL('image/png'));
+  const doShare = async () => {
+    setSharing(true);
+    try {
+      const blob = await canvasToBlob(drawResultCard(cardData(m)));
+      const r = await shareImage(blob, `${group.slug}-${m.date}.png`, resultText(cardData(m), link));
+      if (r === 'downloaded') toast.success('Imagen descargada');
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSharing(false);
+    }
+  };
+  const copyText = async () => {
+    try { await navigator.clipboard.writeText(resultText(cardData(m), link)); toast.success('Copiado. Pegalo en el grupo'); }
+    catch { toast.error('No se pudo copiar'); }
+  };
+
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
     try { await fn(); toast.success(ok); } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(false); }
@@ -38,7 +78,24 @@ export default function MatchDetail() {
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       <button onClick={() => nav(-1)} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white"><ArrowLeft size={16} /> Volver</button>
+      {justSaved && !adOpen && (
+        <Card glow className="p-5 bg-gradient-to-br from-primary/10 to-transparent">
+          <p className="font-black text-lg">¡Partido cargado! 🎉</p>
+          <p className="text-sm text-gray-400 mt-1">La tabla ya se actualizó. Mandale el resultado al grupo:</p>
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            <Button onClick={openPreview}><ImageIcon size={15} /> Imagen</Button>
+            <Button variant="outline" onClick={copyText}><Copy size={15} /> Copiar texto</Button>
+          </div>
+          <button onClick={() => setParams({}, { replace: true })} className="text-xs text-gray-500 mt-3 hover:text-white">Cerrar</button>
+        </Card>
+      )}
       <MatchCard match={m} />
+      {!justSaved && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={openPreview}><ImageIcon size={15} /> Imagen</Button>
+          <Button variant="outline" onClick={copyText}><Copy size={15} /> Copiar texto</Button>
+        </div>
+      )}
 
       {m.notes && <Card className="p-4 text-sm text-gray-300 whitespace-pre-wrap">{m.notes}</Card>}
 
@@ -98,6 +155,13 @@ export default function MatchDetail() {
           </div>
         </Card>
       )}
+
+      <AdInterstitial open={adOpen} onClose={dismissNew} />
+
+      <Modal open={!!preview} onClose={() => setPreview(null)} title="Imagen del partido">
+        {preview && <img src={preview} alt="Resultado para compartir" className="w-full rounded-xl border border-white/10" />}
+        <Button className="w-full mt-4" onClick={doShare} loading={sharing}>Compartir / descargar</Button>
+      </Modal>
 
       <Modal open={pickOpen} onClose={() => setPickOpen(false)} title="Figura del partido">
         <p className="text-sm text-gray-400 mb-4">{v?.status === 'open' ? 'Se cierra la votación y queda como figura el que elijas.' : 'Elegí la figura.'}</p>

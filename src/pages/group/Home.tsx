@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Share2, Star, Trophy, Vote } from 'lucide-react';
+import { Plus, Share2, Shuffle, Sparkles, Star, Trophy, Vote } from 'lucide-react';
+import { AdBanner } from '@/components/Ads';
 import { toast } from 'sonner';
 import { useGroup } from '@/hooks/useGroup';
 import MatchCard from '@/components/MatchCard';
@@ -118,6 +119,32 @@ export default function GroupHome() {
         <AwardCard title={`Goleador de ${monthName(prevKey)}`} icon={<Trophy size={14} />} color="#10b981" row={awards.topScorer}
           detail={awards.topScorer ? `${awards.topScorer.goals} goles` : ''} />
       </div>
+
+      {matches.length > 0 && (() => {
+        const y = Number(today.slice(0, 4));
+        const month = Number(today.slice(5, 7));
+        // En diciembre y enero se destaca el resumen (del año que termina / terminó)
+        const reviewYear = month === 1 ? y - 1 : y;
+        const highlight = month === 12 || month === 1;
+        return (
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Link to={`${base}/resumen/${reviewYear}`}>
+              <Card className={'p-4 flex items-center gap-3 h-full hover:bg-white/[0.03] transition-colors' + (highlight ? ' border-accent/30 bg-accent/5' : '')}>
+                <Sparkles className="text-accent shrink-0" />
+                <div className="flex-1"><p className="font-bold">Resumen {reviewYear}</p><p className="text-xs text-gray-500">Premios del año, duplas y más</p></div>
+              </Card>
+            </Link>
+            <Link to={`${base}/equipos`}>
+              <Card className="p-4 flex items-center gap-3 h-full hover:bg-white/[0.03] transition-colors">
+                <Shuffle className="text-primary shrink-0" />
+                <div className="flex-1"><p className="font-bold">Armar equipos</p><p className="text-xs text-gray-500">Parejos según cómo viene cada uno</p></div>
+              </Card>
+            </Link>
+          </div>
+        );
+      })()}
+
+      <AdBanner slot="inicio" />
 
       <div className="flex justify-center">
         <Button variant="outline" onClick={share}><Share2 size={16} /> Compartir el grupo</Button>

@@ -3,6 +3,7 @@ import { findGroupIdBySlug, subscribeGroup, subscribeMatches, subscribeMyMembers
 import { useAuth } from '@/services/auth';
 import type { Group, Match, Member, Player } from '@/lib/types';
 import { sortMatchesDesc } from '@/lib/stats';
+import { isPro } from '@/lib/plans';
 
 interface GroupCtx {
   group: Group;
@@ -12,6 +13,8 @@ interface GroupCtx {
   member: Member | null;
   isAdmin: boolean;
   isOwner: boolean;
+  /** Plan Pro vigente (sin anuncios, resumen del año, exportar) */
+  pro: boolean;
   base: string; // "/g/<slug>"
   nameOf: (id: string) => string;
 }
@@ -68,6 +71,7 @@ export function GroupProvider({ slug, children, fallback }: { slug: string; chil
       group, players, playersById, matches, member,
       isAdmin,
       isOwner: !!user && group.ownerUid === user.uid,
+      pro: isPro(group),
       base: `/g/${group.slug}`,
       nameOf: (id) => playersById.get(id)?.name ?? 'Jugador borrado',
     };

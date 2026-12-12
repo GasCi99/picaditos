@@ -16,15 +16,17 @@
   input, select, textarea { @apply text-base; }
 }
 
-.field {
-  @apply w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600
-    focus:outline-none focus:border-primary/60 transition-colors;
-}
-.label {
-  @apply block text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-0.5;
-}
-.eyebrow {
-  @apply text-[11px] font-black uppercase tracking-[0.2em];
+@layer components {
+  .field {
+    @apply w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600
+      focus:outline-none focus:border-primary/60 transition-colors;
+  }
+  .label {
+    @apply block text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-0.5;
+  }
+  .eyebrow {
+    @apply text-[11px] font-black uppercase tracking-[0.2em];
+  }
 }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .no-scrollbar::-webkit-scrollbar { display: none; }

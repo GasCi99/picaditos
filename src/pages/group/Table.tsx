@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Records, Duos, Versus } from './Insights';
+import { AdBanner } from '@/components/Ads';
 import { Award, BarChart3, Crown, Star, Target, Trophy } from 'lucide-react';
 import { useGroup } from '@/hooks/useGroup';
 import { Avatar, Card, Empty, FormDots, PageTitle, TeamBadge } from '@/components/ui';
@@ -35,10 +37,23 @@ export default function Table() {
   const h2h = headToHead(ms);
   const [ta, tb] = group.teams;
   const finished = season !== 'all' && season < currentYear;
+  const [params, setParams] = useSearchParams();
+  const view = (params.get('ver') ?? 'tabla') as 'tabla' | 'records' | 'duplas' | 'versus';
+  const VIEWS = [['tabla', 'Tabla'], ['records', 'Récords'], ['duplas', 'Duplas'], ['versus', 'Cara a cara']] as const;
 
   return (
     <div>
-      <PageTitle title="Tabla" subtitle={season === 'all' ? 'Toda la historia' : `Temporada ${season}`} />
+      <PageTitle title="Estadísticas" subtitle={season === 'all' ? 'Toda la historia' : `Temporada ${season}`} />
+
+      <div className="flex gap-1 p-1 bg-surface border border-white/[0.07] rounded-xl mb-4 overflow-x-auto no-scrollbar">
+        {VIEWS.map(([k, label]) => (
+          <button key={k} onClick={() => setParams(k === 'tabla' ? {} : { ver: k }, { replace: true })}
+            className={cn('flex-1 px-3 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-colors',
+              view === k ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-gray-300')}>
+            {label}
+          </button>
+        ))}
+      </div>
 
       {seasons.length > 0 && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 mb-6">
@@ -52,7 +67,8 @@ export default function Table() {
         </div>
       )}
 
-      {rows.length === 0 ? (
+      {view === 'records' ? <Records matches={ms} /> : view === 'duplas' ? <Duos matches={ms} /> : view === 'versus' ? <Versus matches={ms} /> :
+      rows.length === 0 ? (
         <Empty icon={<BarChart3 size={32} />} title="Sin partidos en esta temporada">La tabla se arma sola cuando se cargan partidos.</Empty>
       ) : (
         <div className="space-y-6">
@@ -124,6 +140,8 @@ export default function Table() {
               </table>
             </div>
           </Card>
+
+          <AdBanner slot="tabla" />
 
           <Card className="p-6">
             <p className="eyebrow text-gray-500">{ta.name} vs {tb.name}</p>

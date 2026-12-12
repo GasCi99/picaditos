@@ -20,6 +20,29 @@ y la figura de cada partido votada por mail.
   Si al día siguiente sigue sin cargarse, un segundo y último aviso.
 - **Tabla**: PJ, PG, PE, PP, goles, veces figura, % de victorias, racha y puntos; por año o histórico.
   Líderes, campeón de cada temporada cerrada, figura y goleador del mes pasado, Claro vs Oscuro.
+- **Pegar y listo**: se pega el mensaje del partido de WhatsApp (`Claro 5: Juan 2, Pedro…`, listas con números,
+  `⚽⚽`, `x2`, `(3)`, `Figura: Nacho`, fecha `8/12`) y se completa la carga. Los nombres parecidos se reconocen
+  ("Juancho" → Pancho) y los desconocidos se agregan como invitados. En Jugadores también se puede pegar una lista entera.
+- **Armar equipos**: se pega la lista de los que vienen y arma dos equipos parejos según los puntos de cada uno
+  en el último año (separa a los arqueros). Se pueden cambiar jugadores, pedir otra opción, mandarlo por WhatsApp
+  y cargar el partido con esos equipos.
+- **Estadísticas cruzadas**: Récords (más goles en un partido, rachas, presentismo, hat-tricks, mayor goleada),
+  Duplas (las que más ganan juntas, las "malditas" y los clásicos), Cara a cara entre dos jugadores, y en el perfil:
+  socio ideal, verdugo, cliente, rachas, presentismo, goles por partido y con qué camiseta le va mejor.
+- **Fotos**: los admins suben la foto de cada jugador y cada uno puede cambiar la suya (se recorta y comprime en el celular).
+- **Anuncio de la figura**: cuando se define la figura, les llega un mail a todos los jugadores con el resultado (una sola vez).
+- **Compartir**: imagen del resultado lista para WhatsApp/Instagram y el texto para pegar en el grupo.
+- **Resumen del año** (Pro): premios del año, dupla, clásico, el año de cada jugador e imagen para compartir.
+
+## Simulación (todavía sin conexiones reales)
+
+- **Anuncios de prueba**: banners en Inicio, Tabla, Historial, Jugadores y perfiles, y un anuncio de 5 s (se salta a los 3 s)
+  al entrar al grupo (como mucho cada 30 min) y después de guardar un partido. Nunca en la pantalla de cargar ni de votar.
+  Los anunciantes son inventados (`src/components/Ads.tsx`); para los reales se cambia ese archivo por AdSense / AdMob.
+- **Plan Pro con pago simulado**: $8.000 o USD 9,99 por grupo por año. Tarjeta `4242 4242 4242 4242` aprueba,
+  `…0002` rechaza. No se cobra nada. Lo hace la función `simulateCheckout`, que escribe el plan y el registro del pago
+  igual que lo haría el webhook de Mercado Pago o Stripe; para conectarlo de verdad se reemplaza solo esa función.
+  Pro saca los anuncios y desbloquea el resumen del año y exportar el historial (CSV).
 
 ## Estructura
 
@@ -27,6 +50,11 @@ y la figura de cada partido votada por mail.
 src/                 Web (React + Vite + Tailwind)
   lib/stats.ts       Tabla y estadísticas (se calculan siempre desde los partidos)
   lib/schedule.ts    Horarios con zona horaria (cuenta regresiva y recordatorios)
+  lib/crossStats.ts  Duplas, cara a cara, rachas y récords
+  lib/paste.ts       Lectura del partido pegado de WhatsApp
+  lib/teams.ts       Armado de equipos parejos
+  lib/shareCard.ts   Imágenes para compartir (canvas)
+  lib/plans.ts       Plan Pro y precios
   services/db.ts     Lecturas/escrituras a Firestore
   pages/             Pantallas
 functions/src/       Servidor (Cloud Functions): mails, votación, cierre y recordatorios

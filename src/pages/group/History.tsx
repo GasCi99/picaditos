@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { History as HistoryIcon, Star } from 'lucide-react';
 import { useGroup } from '@/hooks/useGroup';
 import { Card, Empty, PageTitle } from '@/components/ui';
+import { AdBanner } from '@/components/Ads';
 import { resultOf } from '@/lib/types';
 import { cn, dateFromStr, shortMonth, weekdayName } from '@/lib/utils';
 
@@ -17,7 +18,7 @@ export default function History() {
         <Empty icon={<HistoryIcon size={32} />} title="Todavía no hay partidos" />
       ) : (
         <div className="space-y-2.5">
-          {matches.map((m) => {
+          {matches.map((m, i) => {
             const year = m.date.slice(0, 4);
             const header = year !== lastYear ? year : null;
             lastYear = year;
@@ -46,6 +47,7 @@ export default function History() {
                     </div>
                   </Card>
                 </Link>
+                {i === 7 && <AdBanner slot="historial" className="mt-2.5" />}
               </div>
             );
           })}

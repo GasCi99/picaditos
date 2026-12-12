@@ -52,6 +52,28 @@ export interface Group {
   createdAt: number;
   /** Uso interno de los recordatorios (lo escribe el servidor) */
   reminder?: { date: string; count: number };
+  /** Plan del grupo (lo escribe solo el servidor al confirmar un pago) */
+  plan?: GroupPlan;
+}
+
+export interface GroupPlan {
+  tier: 'free' | 'pro';
+  /** Vence (ms) */
+  until: number;
+  since: number;
+  /** true mientras los pagos son de prueba */
+  simulated: boolean;
+}
+
+export interface Payment {
+  id: string;
+  amount: number;
+  currency: string;
+  method: string;
+  months: number;
+  byUid: string;
+  at: number;
+  simulated: boolean;
 }
 
 export interface Member {
@@ -89,6 +111,8 @@ export interface VotingState {
   invited: number;
   /** Si hubo empate al cerrar, los empatados (el admin elige) */
   tied?: string[];
+  /** Ya se mandó el mail anunciando la figura */
+  announced?: boolean;
 }
 
 export interface Match {
