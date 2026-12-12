@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LOCAL_PRO_EVENT, localProUntil, findGroupIdBySlug, subscribeGroup, subscribeMatches, subscribeMyMembership, subscribePlayers } from '@/services/db';
+import { findGroupIdBySlug, subscribeGroup, subscribeMatches, subscribeMyMembership, subscribePlayers } from '@/services/db';
 import { useAuth } from '@/services/auth';
 import type { Group, Match, Member, Player } from '@/lib/types';
 import { sortMatchesDesc } from '@/lib/stats';
-import { isPro } from '@/lib/plans';
+import { isPro, planStatus, type PlanStatus } from '@/lib/plans';
 
 interface GroupCtx {
   group: Group;
@@ -15,6 +15,7 @@ interface GroupCtx {
   isOwner: boolean;
   /** Plan Pro vigente (sin anuncios, resumen del año, exportar) */
   pro: boolean;
+  plan: PlanStatus;
   base: string; // "/g/<slug>"
   nameOf: (id: string) => string;
 }
@@ -63,19 +64,9 @@ export function GroupProvider({ slug, children, fallback }: { slug: string; chil
     return subscribeMyMembership(gid, user.uid, setMember);
   }, [gid, user]);
 
-  // Sin servidor, el Pro de prueba vive en este navegador (ver services/db.ts)
-  const [localTick, setLocalTick] = useState(0);
-  useEffect(() => {
-    const on = () => setLocalTick((t) => t + 1);
-    window.addEventListener(LOCAL_PRO_EVENT, on);
-    return () => window.removeEventListener(LOCAL_PRO_EVENT, on);
-  }, []);
-
   const value = useMemo<GroupCtx | null>(() => {
     if (!rawGroup || !players || !matches) return null;
-    let group = rawGroup;
-    const localUntil = localProUntil(group.id);
-    if (localUntil) group = { ...group, plan: { tier: localUntil > Date.now() ? 'pro' : 'free', until: localUntil, since: group.plan?.since ?? Date.now(), simulated: true } };
+    const group = rawGroup;
     const playersById = new Map(players.map((p) => [p.id, p]));
     const isAdmin = !!user && group.adminUids.includes(user.uid);
     return {
@@ -83,10 +74,11 @@ export function GroupProvider({ slug, children, fallback }: { slug: string; chil
       isAdmin,
       isOwner: !!user && group.ownerUid === user.uid,
       pro: isPro(group),
+      plan: planStatus(group, matches.length),
       base: `/g/${group.slug}`,
       nameOf: (id) => playersById.get(id)?.name ?? 'Jugador borrado',
     };
-  }, [rawGroup, players, matches, member, user, localTick]);
+  }, [rawGroup, players, matches, member, user]);
 
   if (state.status !== 'loading' && state.status !== 'ready') return <>{fallback(state)}</>;
   if (!value) return <>{fallback({ status: 'loading' })}</>;

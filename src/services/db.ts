@@ -17,7 +17,7 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import type { User } from 'firebase/auth';
 import { db, functions, SERVER } from '@/firebase';
-import { PRO_PRICES } from '@/lib/plans';
+import { METHOD, PERIOD_DAYS, PRICES, type Currency, type Period } from '@/lib/plans';
 import type { Group, Match, Member, Payment, Player } from '@/lib/types';
 import { randomCode } from '@/lib/utils';
 
@@ -291,47 +291,36 @@ export const castVote = (p: { groupId: string; matchId: string; token?: string; 
 export const resendVoteEmails = (p: { groupId: string; matchId: string }) =>
   httpsCallable<typeof p, { sent: number }>(functions, 'startVoting')(p).then((r) => r.data);
 
-// ---------- Plan Pro (pago simulado) ----------
+// ---------- Suscripción (pago simulado) ----------
+// Con servidor lo hace la función simulateCheckout. En el plan gratis de Firebase (sin servidor) el admin
+// escribe la suscripción directo, marcada como simulada (las reglas solo lo permiten con simulated: true).
+// Cuando se conecte Mercado Pago, esto lo reemplaza el webhook del proveedor.
 
-// Sin servidor (plan gratis de Firebase) el Pro de prueba se guarda solo en este navegador.
-const localKey = (gid: string) => `pic_demo_pro_${gid}`;
-export const LOCAL_PRO_EVENT = 'pic-demo-pro';
-interface LocalPro { until: number; since: number; payments: Payment[] }
-function readLocalPro(gid: string): LocalPro | null {
-  try { return JSON.parse(localStorage.getItem(localKey(gid)) || 'null'); } catch { return null; }
-}
-function writeLocalPro(gid: string, v: LocalPro | null) {
-  try { v ? localStorage.setItem(localKey(gid), JSON.stringify(v)) : localStorage.removeItem(localKey(gid)); } catch { /* sin storage */ }
-  window.dispatchEvent(new Event(LOCAL_PRO_EVENT));
-}
-export const localProUntil = (gid: string) => (SERVER ? 0 : readLocalPro(gid)?.until ?? 0);
-
-export const simulateCheckout = async (p: { groupId: string; currency: 'ARS' | 'USD'; card: string }) => {
-  if (SERVER) return httpsCallable<typeof p, { until: number; paymentId: string }>(functions, 'simulateCheckout')(p).then((r) => r.data);
+export async function simulateCheckout(p: { groupId: string; currency: Currency; period: Period; card: string; uid: string; current?: Group['plan'] }) {
+  if (SERVER) {
+    const { uid: _u, current: _c, ...data } = p;
+    return httpsCallable<typeof data, { until: number; paymentId: string }>(functions, 'simulateCheckout')(data).then((r) => r.data);
+  }
   if (p.card.replace(/\D/g, '').endsWith('0002')) throw new Error('Pago rechazado (tarjeta de prueba que rechaza).');
   const now = Date.now();
-  const cur = readLocalPro(p.groupId);
-  const until = Math.max(now, cur?.until ?? 0) + 365 * 86400000;
-  const price = PRO_PRICES[p.currency];
-  const payment: Payment = { id: String(now), amount: price.amount, currency: p.currency, method: `${price.method} (simulado)`, months: 12, byUid: 'local', at: now, simulated: true };
-  writeLocalPro(p.groupId, { until, since: cur?.since ?? now, payments: [payment, ...(cur?.payments ?? [])] });
-  return { until, paymentId: payment.id };
-};
+  const base = p.current?.tier === 'pro' && p.current.until > now ? p.current.until : now;
+  const until = base + PERIOD_DAYS[p.period] * 86400000;
+  const price = PRICES[p.period][p.currency];
+  const pref = doc(collection(db, 'groups', p.groupId, 'payments'));
+  const batch = writeBatch(db);
+  batch.set(pref, { amount: price.amount, currency: p.currency, method: `${METHOD[p.currency]} (simulado)`, period: p.period, byUid: p.uid, at: now, simulated: true });
+  batch.update(doc(db, 'groups', p.groupId), { plan: { tier: 'pro', period: p.period, since: p.current?.since ?? now, until, simulated: true } });
+  await batch.commit();
+  return { until, paymentId: pref.id };
+}
 
-export const simulateCancel = async (p: { groupId: string }) => {
-  if (SERVER) return httpsCallable<typeof p, { ok: true }>(functions, 'simulateCancel')(p).then((r) => r.data);
-  const cur = readLocalPro(p.groupId);
-  writeLocalPro(p.groupId, cur ? { ...cur, until: 0 } : null);
+export async function simulateCancel(p: { groupId: string; current?: Group['plan'] }) {
+  if (SERVER) return httpsCallable<{ groupId: string }, { ok: true }>(functions, 'simulateCancel')({ groupId: p.groupId }).then((r) => r.data);
+  await updateDoc(doc(db, 'groups', p.groupId), { plan: { ...(p.current ?? { since: Date.now(), until: Date.now() }), tier: 'free', simulated: true } });
   return { ok: true as const };
-};
+}
 
 export function subscribePayments(gid: string, cb: (p: Payment[]) => void) {
-  if (!SERVER) {
-    const emit = () => cb(readLocalPro(gid)?.payments ?? []);
-    emit();
-    window.addEventListener(LOCAL_PRO_EVENT, emit);
-    return () => window.removeEventListener(LOCAL_PRO_EVENT, emit);
-  }
   return onSnapshot(
     collection(db, 'groups', gid, 'payments'),
     (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Payment).sort((a, b) => b.at - a.at)),

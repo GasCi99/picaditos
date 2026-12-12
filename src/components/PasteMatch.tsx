@@ -80,7 +80,7 @@ Fecha: ${new Date().getDate()}/${new Date().getMonth() + 1}`;
     <Modal open={open} onClose={onClose} title="Pegar el partido">
       {!parsed ? (
         <div className="space-y-3">
-          <p className="text-sm text-gray-400">Copiá el mensaje del grupo de WhatsApp (o escribilo como te salga) y pegalo acá. Entiende listas numeradas, goles como “2”, “(2)”, “x2” o ⚽⚽, la figura y la fecha.</p>
+          <p className="text-sm text-muted">Copiá el mensaje del grupo de WhatsApp (o escribilo como te salga) y pegalo acá. Entiende listas numeradas, goles como “2”, “(2)”, “x2” o ⚽⚽, la figura y la fecha.</p>
           <textarea className="field min-h-48 font-mono text-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder={example} autoFocus />
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={async () => {
@@ -93,22 +93,22 @@ Fecha: ${new Date().getDate()}/${new Date().getMonth() + 1}`;
       ) : (
         <div className="space-y-4">
           {parsed.warnings.map((w) => <p key={w} className="text-xs text-accent">{w}</p>)}
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-400">
-            <span>Resultado: <b className="text-white">{parsed.scoreA ?? '?'} - {parsed.scoreB ?? '?'}</b></span>
-            {parsed.date && <span>Fecha: <b className="text-white">{parsed.date.split('-').reverse().join('/')}</b></span>}
-            {parsed.motm && <span className="flex items-center gap-1"><Star size={13} className="text-accent" /> <b className="text-white">{parsed.motm}</b></span>}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+            <span>Resultado: <b className="text-ink">{parsed.scoreA ?? '?'} - {parsed.scoreB ?? '?'}</b></span>
+            {parsed.date && <span>Fecha: <b className="text-ink">{parsed.date.split('-').reverse().join('/')}</b></span>}
+            {parsed.motm && <span className="flex items-center gap-1"><Star size={13} className="text-accent" /> <b className="text-ink">{parsed.motm}</b></span>}
           </div>
           {[0, 1].map((t) => (
             <div key={t}>
-              <p className="eyebrow text-gray-500 mb-2">{group.teams[t].name}</p>
+              <p className="eyebrow text-muted mb-2">{group.teams[t].name}</p>
               <ul className="space-y-1.5">
                 {rows.map((r, i) => r.team !== t ? null : (
                   <li key={i} className="flex items-center gap-2 text-sm">
-                    <span className={cn('w-5 text-center font-black', r.choice === 'new' ? 'text-primary' : r.kind === 'fuzzy' ? 'text-accent' : 'text-gray-500')}
+                    <span className={cn('w-5 text-center font-black', r.choice === 'new' ? 'text-primary' : r.kind === 'fuzzy' ? 'text-accent' : 'text-muted')}
                       title={r.choice === 'new' ? 'Nuevo' : r.kind === 'fuzzy' ? 'Parecido: revisalo' : 'Encontrado'}>
                       {r.choice === 'new' ? '+' : r.kind === 'fuzzy' ? '≈' : '✓'}
                     </span>
-                    <span className="w-16 sm:w-24 shrink-0 truncate text-gray-400 text-xs sm:text-sm">{r.name}</span>
+                    <span className="w-16 sm:w-24 shrink-0 truncate text-muted text-xs sm:text-sm">{r.name}</span>
                     <select className="field py-1.5 px-2 text-sm flex-1 min-w-0" value={r.choice} onChange={(e) => setRow(i, { choice: e.target.value, kind: 'exact' })}>
                       <option value="new">+ Nuevo invitado: {r.name}</option>
                       {players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -120,7 +120,7 @@ Fecha: ${new Date().getDate()}/${new Date().getMonth() + 1}`;
               </ul>
             </div>
           ))}
-          <p className="text-[11px] text-gray-500">
+          <p className="text-[11px] text-muted">
             ✓ encontrado · <span className="text-accent">≈ parecido (revisalo)</span> · <span className="text-primary">+ se agrega como invitado</span>
             {rows.some((r) => r.choice !== 'new' && r.kind === 'fuzzy') && ` · Ej: "${rows.find((r) => r.kind === 'fuzzy')?.name}" → ${playersById.get(rows.find((r) => r.kind === 'fuzzy')!.choice)?.name}`}
           </p>

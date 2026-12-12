@@ -26,9 +26,9 @@ function InviteCard() {
   return (
     <Card className="p-5">
       <p className="font-bold">Invitar al grupo</p>
-      <p className="text-sm text-gray-400 mt-1">Con este link se unen como miembros: pueden votar y decir qué jugador son. Para ver la tabla alcanza con el link del grupo.</p>
+      <p className="text-sm text-muted mt-1">Con este link se unen como miembros: pueden votar y decir qué jugador son. Para ver la tabla alcanza con el link del grupo.</p>
       <div className="flex gap-2 mt-4">
-        <input readOnly className="field text-sm text-gray-400" value={link || 'Cargando…'} onFocus={(e) => e.target.select()} />
+        <input readOnly className="field text-sm text-muted" value={link || 'Cargando…'} onFocus={(e) => e.target.select()} />
         <Button variant="outline" className="px-3" disabled={!link} aria-label="Copiar"
           onClick={() => navigator.clipboard.writeText(link).then(() => toast.success('Link copiado'))}><Copy size={16} /></Button>
       </div>
@@ -55,19 +55,19 @@ function MembersCard() {
   return (
     <Card className="p-5">
       <p className="font-bold">Miembros · {members.length}</p>
-      <p className="text-sm text-gray-400 mt-1">
+      <p className="text-sm text-muted mt-1">
         {isOwner ? 'Como dueño, podés nombrar admins: ellos también cargan y editan partidos y jugadores.' : 'Solo el dueño del grupo puede nombrar admins.'}
       </p>
-      <ul className="mt-4 divide-y divide-white/5">
+      <ul className="mt-4 divide-y divide-line-2">
         {[...members].sort((a, b) => order[a.role] - order[b.role]).map((m) => (
           <li key={m.uid} className="flex items-center gap-3 py-3">
             <Avatar name={m.displayName} src={m.photoURL} size={36} />
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm truncate">{m.displayName}{m.uid === user?.uid && <span className="text-gray-500"> (vos)</span>}</p>
-              <p className="text-xs text-gray-500 truncate">{m.email}</p>
+              <p className="font-semibold text-sm truncate">{m.displayName}{m.uid === user?.uid && <span className="text-muted"> (vos)</span>}</p>
+              <p className="text-xs text-muted truncate">{m.email}</p>
             </div>
             <span className={cn('text-[10px] font-black uppercase tracking-widest flex items-center gap-1',
-              m.role === 'owner' ? 'text-accent' : m.role === 'admin' ? 'text-primary' : 'text-gray-500')}>
+              m.role === 'owner' ? 'text-accent' : m.role === 'admin' ? 'text-primary' : 'text-muted')}>
               {m.role === 'owner' ? <Crown size={11} /> : m.role === 'admin' ? <Shield size={11} /> : null}{ROLE[m.role]}
             </span>
             {isOwner && m.role !== 'owner' && (
@@ -76,7 +76,7 @@ function MembersCard() {
                   onClick={() => act(() => setAdmin(group.id, m.uid, m.role !== 'admin'), m.role === 'admin' ? 'Ya no es admin' : `${m.displayName} ahora es admin`)}>
                   {m.role === 'admin' ? 'Quitar admin' : 'Hacer admin'}
                 </Button>
-                <Button variant="ghost" className="px-2 py-1.5 text-red-400" aria-label="Sacar del grupo"
+                <Button variant="ghost" className="px-2 py-1.5 text-loss" aria-label="Sacar del grupo"
                   onClick={() => confirm(`¿Sacar a ${m.displayName} del grupo?`) && act(() => removeMember(group.id, m.uid), 'Miembro eliminado')}>
                   <UserMinus size={15} />
                 </Button>
@@ -113,7 +113,7 @@ function ConfigCard() {
 
   return (
     <div className="space-y-4">
-      <p className="eyebrow text-gray-500 pt-4">Configuración del grupo</p>
+      <p className="eyebrow text-muted pt-4">Configuración del grupo</p>
       <Card className="p-5 grid sm:grid-cols-[1fr_auto] gap-4">
         <div>
           <label className="label" htmlFor="gname">Nombre</label>
@@ -156,21 +156,21 @@ export default function Settings() {
       {!user && (
         <Card className="p-5">
           <p className="font-bold">¿Sos parte de este grupo?</p>
-          <p className="text-sm text-gray-400 mt-1">Pedile el link de invitación a un admin. Si ya te uniste, entrá con tu cuenta.</p>
+          <p className="text-sm text-muted mt-1">Pedile el link de invitación a un admin. Si ya te uniste, entrá con tu cuenta.</p>
           <Button className="mt-4" onClick={() => signIn().catch((e) => toast.error(errorMessage(e)))}>Entrar con Google</Button>
         </Card>
       )}
       {user && !member && (
         <Card className="p-5">
           <p className="font-bold">Todavía no sos miembro</p>
-          <p className="text-sm text-gray-400 mt-1">Para unirte necesitás el link de invitación que comparten los admins.</p>
+          <p className="text-sm text-muted mt-1">Para unirte necesitás el link de invitación que comparten los admins.</p>
         </Card>
       )}
 
       {member && (
         <Card className="p-5">
           <p className="font-bold">¿Cuál de los jugadores sos vos?</p>
-          <p className="text-sm text-gray-400 mt-1">Así te llegan los mails para votar la figura y podés votar desde la app.</p>
+          <p className="text-sm text-muted mt-1">Así te llegan los mails para votar la figura y podés votar desde la app.</p>
           <select className="field mt-3" value={member.playerId ?? ''}
             onChange={(e) => user && linkMeToPlayer(group.id, user.uid, e.target.value || null)
               .then(() => toast.success('Guardado')).catch((err) => toast.error(errorMessage(err)))}>
@@ -178,7 +178,7 @@ export default function Settings() {
             {players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           {!isOwner && (
-            <Button variant="ghost" className="mt-3 text-red-400 text-xs" onClick={() => user && confirm('¿Salir del grupo?') &&
+            <Button variant="ghost" className="mt-3 text-loss text-xs" onClick={() => user && confirm('¿Salir del grupo?') &&
               leaveGroup(user.uid, group.id).then(() => { toast.success('Saliste del grupo'); nav('/'); }).catch((e) => toast.error(errorMessage(e)))}>
               <LogOut size={14} /> Salir del grupo
             </Button>
@@ -194,29 +194,29 @@ export default function Settings() {
         <Card className="p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="font-bold flex items-center gap-2">Exportar historial {!pro && <span className="text-[10px] font-black uppercase tracking-widest text-accent bg-accent/10 rounded px-1.5 py-0.5">Pro</span>}</p>
-              <p className="text-sm text-gray-400 mt-1">Todos los partidos en un archivo para Excel o Google Sheets ({matches.length} partidos).</p>
+              <p className="font-bold flex items-center gap-2">Exportar historial {!pro && <span className="text-[11px] font-bold uppercase text-ink bg-accent-soft rounded-sm px-1.5 py-0.5">Suscripción</span>}</p>
+              <p className="text-sm text-muted mt-1">Todos los partidos en un archivo para Excel o Google Sheets ({matches.length} partidos).</p>
             </div>
             {pro ? (
               <Button variant="outline" onClick={exportCsv} disabled={!matches.length}><Download size={15} /> CSV</Button>
             ) : (
-              <Link to={`${base}/pro`}><Button variant="ghost"><Lock size={15} /> Ver Pro</Button></Link>
+              <Link to={`${base}/plan`}><Button variant="ghost"><Lock size={15} /> Ver planes</Button></Link>
             )}
           </div>
         </Card>
       )}
 
       {isOwner && (
-        <Card className="p-5 border-red-500/20">
-          <p className="font-bold text-red-400">Borrar grupo</p>
-          <p className="text-sm text-gray-400 mt-1">Se borra el grupo y deja de funcionar el link. No se puede deshacer.</p>
+        <Card className="p-5 border-loss/30">
+          <p className="font-bold text-loss">Borrar grupo</p>
+          <p className="text-sm text-muted mt-1">Se borra el grupo y deja de funcionar el link. No se puede deshacer.</p>
           <Button variant="danger" className="mt-4" onClick={async () => {
             if (prompt(`Escribí "${group.slug}" para confirmar`) !== group.slug) return;
             try { await deleteGroup(group); toast.success('Grupo borrado'); nav('/'); } catch (e) { toast.error(errorMessage(e)); }
           }}><Trash2 size={15} /> Borrar grupo</Button>
         </Card>
       )}
-      <p className="text-center text-xs text-gray-600 pb-4">Link público: {location.host}{base}</p>
+      <p className="text-center text-xs text-faint pb-4">Link público: {location.host}{base}</p>
     </div>
   );
 }

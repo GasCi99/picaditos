@@ -1,36 +1,79 @@
 @import "tailwindcss";
 
+/*
+  Estética: programa de partido / tabla de posiciones de diario deportivo.
+  Papel cálido, verde césped profundo, tipografía condensada para números y títulos,
+  esquinas casi rectas, bordes finos. Sin brillos, degradados ni desenfoques.
+*/
 @theme {
-  --color-primary: #10b981;
-  --color-accent: #f59e0b;
-  --color-background: #0a0a0a;
-  --color-surface: #161616;
-  --color-surface-2: #1f1f1f;
-  --color-border: #262626;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --color-paper: #f1eee6;
+  --color-card: #ffffff;
+  --color-ink: #16180f;
+  --color-ink-2: #3b3e33;
+  --color-muted: #6c6f62;
+  --color-faint: #a2a494;
+  --color-line: #dcd7ca;
+  --color-line-2: #ebe7dc;
+
+  --color-primary: #17613b;      /* césped */
+  --color-primary-dark: #0f402a; /* tribuna */
+  --color-primary-soft: #e1ecdf; /* tiza sobre césped */
+  --color-accent: #b7870a;       /* figura / dorado */
+  --color-accent-soft: #f6ecc9;
+  --color-loss: #b3261e;
+
+  /* Compatibilidad con nombres anteriores */
+  --color-background: #f1eee6;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7f5ef;
+  --color-border: #dcd7ca;
+
+  --font-sans: 'Barlow', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --radius-xl: 7px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
 }
 
 @layer base {
-  html { color-scheme: dark; }
-  body { @apply bg-background text-gray-100 antialiased; }
+  html { color-scheme: light; }
+  body { @apply bg-paper text-ink antialiased; font-feature-settings: 'tnum' 1; }
   input, select, textarea { @apply text-base; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; }
+  ::selection { background: var(--color-primary-soft); }
 }
+
+/* Los números grandes y los títulos (font-black) usan la condensada, como en un marcador */
+.font-black { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.005em; }
+.font-display { font-family: var(--font-display); }
 
 @layer components {
   .field {
-    @apply w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600
-      focus:outline-none focus:border-primary/60 transition-colors;
+    @apply w-full bg-card border border-line rounded-md px-3.5 py-2.5 text-ink placeholder:text-faint
+      focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors;
   }
   .label {
-    @apply block text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 ml-0.5;
+    @apply block text-[12px] font-semibold text-muted uppercase tracking-wide mb-1.5;
+    font-family: var(--font-display);
   }
   .eyebrow {
-    @apply text-[11px] font-black uppercase tracking-[0.2em];
+    @apply text-[13px] font-bold uppercase tracking-[0.06em];
+    font-family: var(--font-display);
   }
+  /* Encabezado de sección: texto + línea, como en los diarios */
+  .section-rule {
+    @apply flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.06em] text-ink-2;
+    font-family: var(--font-display);
+  }
+  .section-rule::after { content: ''; flex: 1; height: 1px; background: var(--color-line); }
 }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.animate-fade-up { animation: fade-up .35s ease-out both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.animate-fade-up { animation: fade-up .2s ease-out both; }

@@ -25,24 +25,24 @@ export default function History() {
             const r = resultOf(m);
             return (
               <div key={m.id}>
-                {header && <p className="eyebrow text-gray-600 pt-4 pb-2">{header}</p>}
+                {header && <p className="eyebrow text-faint pt-4 pb-2">{header}</p>}
                 <Link to={`${base}/partido/${m.id}`}>
-                  <Card className="flex items-center gap-4 p-3.5 hover:border-white/15 transition-colors">
+                  <Card className="flex items-center gap-4 p-3.5 hover:border-ink/30 transition-colors">
                     <div className="w-12 text-center shrink-0">
                       <p className="text-[10px] font-black text-primary tracking-widest">{shortMonth(m.date)}</p>
                       <p className="text-2xl font-black leading-none tabular-nums">{dateFromStr(m.date).getUTCDate()}</p>
-                      <p className="text-[9px] text-gray-500 uppercase font-bold mt-0.5">{weekdayName(m.date).slice(0, 3)}</p>
+                      <p className="text-[9px] text-muted uppercase font-bold mt-0.5">{weekdayName(m.date).slice(0, 3)}</p>
                     </div>
                     <div className="flex-1 flex items-center justify-center gap-3 text-sm font-bold uppercase">
-                      <span className={cn('flex-1 text-right truncate', r === 'A' ? 'text-white' : 'text-gray-500')}>{ta.name}</span>
+                      <span className={cn('flex-1 text-right truncate', r === 'A' ? 'text-ink' : 'text-muted')}>{ta.name}</span>
                       <span className="text-xl font-black tabular-nums px-2 whitespace-nowrap">{m.scoreA} - {m.scoreB}</span>
-                      <span className={cn('flex-1 truncate', r === 'B' ? 'text-white' : 'text-gray-500')}>{tb.name}</span>
+                      <span className={cn('flex-1 truncate', r === 'B' ? 'text-ink' : 'text-muted')}>{tb.name}</span>
                     </div>
                     <div className="w-24 text-right shrink-0 hidden sm:block">
                       {m.motm ? (
                         <span className="text-xs font-bold text-accent inline-flex items-center gap-1"><Star size={11} className="fill-accent" />{nameOf(m.motm)}</span>
                       ) : m.voting?.status === 'open' ? (
-                        <span className="text-[10px] font-bold text-gray-400 uppercase">Votando…</span>
+                        <span className="text-[10px] font-bold text-muted uppercase">Votando…</span>
                       ) : null}
                     </div>
                   </Card>

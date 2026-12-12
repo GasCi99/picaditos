@@ -22,9 +22,9 @@ function PlayerChip({ id, size = 28 }: { id: string; size?: number }) {
 function RecordCard({ icon, title, children, sub }: { icon: React.ReactNode; title: string; children: React.ReactNode; sub?: React.ReactNode }) {
   return (
     <Card className="p-4">
-      <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-1.5">{icon}{title}</p>
+      <p className="text-[10px] font-black uppercase tracking-widest text-muted flex items-center gap-1.5">{icon}{title}</p>
       <div className="mt-3">{children}</div>
-      {sub && <p className="text-xs text-gray-500 mt-1.5">{sub}</p>}
+      {sub && <p className="text-xs text-muted mt-1.5">{sub}</p>}
     </Card>
   );
 }
@@ -95,11 +95,11 @@ export function Duos({ matches }: { matches: Match[] }) {
 
   const DuoRow = ({ a, b, rec, i }: { a: string; b: string; rec: Record3; i: number }) => (
     <li className="flex items-center gap-3 py-2.5">
-      <span className="w-5 text-gray-600 font-black text-sm">{i + 1}</span>
+      <span className="w-5 text-faint font-black text-sm">{i + 1}</span>
       <div className="flex-1 min-w-0 grid grid-cols-2 gap-2 text-sm"><PlayerChip id={a} size={24} /><PlayerChip id={b} size={24} /></div>
       <div className="text-right shrink-0">
         <p className="font-black text-primary tabular-nums">{Math.round(winPct(rec) * 100)}%</p>
-        <p className="text-[10px] text-gray-500 tabular-nums">{recText(rec)}</p>
+        <p className="text-[10px] text-muted tabular-nums">{recText(rec)}</p>
       </div>
     </li>
   );
@@ -108,27 +108,27 @@ export function Duos({ matches }: { matches: Match[] }) {
     <div className="space-y-4">
       <Card className="p-5">
         <p className="eyebrow text-primary flex items-center gap-2"><Users size={14} /> Duplas que más ganan juntas</p>
-        <p className="text-xs text-gray-500 mt-1">Con al menos {min} partidos en el mismo equipo.</p>
-        {best.length ? <ul className="divide-y divide-white/5 mt-2">{best.map((d, i) => <DuoRow key={d.a + d.b} {...d} i={i} />)}</ul>
-          : <p className="text-sm text-gray-500 mt-3">Todavía no hay duplas con {min} partidos juntos.</p>}
+        <p className="text-xs text-muted mt-1">Con al menos {min} partidos en el mismo equipo.</p>
+        {best.length ? <ul className="divide-y divide-line-2 mt-2">{best.map((d, i) => <DuoRow key={d.a + d.b} {...d} i={i} />)}</ul>
+          : <p className="text-sm text-muted mt-3">Todavía no hay duplas con {min} partidos juntos.</p>}
       </Card>
       {worst.length > 0 && (
         <Card className="p-5">
-          <p className="eyebrow text-red-400 flex items-center gap-2">💀 Duplas malditas</p>
-          <p className="text-xs text-gray-500 mt-1">Cuando juegan juntos, pierden. Mejor separarlos.</p>
-          <ul className="divide-y divide-white/5 mt-2">{worst.map((d, i) => <DuoRow key={d.a + d.b} {...d} i={i} />)}</ul>
+          <p className="eyebrow text-loss flex items-center gap-2">Duplas malditas</p>
+          <p className="text-xs text-muted mt-1">Cuando juegan juntos, pierden. Mejor separarlos.</p>
+          <ul className="divide-y divide-line-2 mt-2">{worst.map((d, i) => <DuoRow key={d.a + d.b} {...d} i={i} />)}</ul>
         </Card>
       )}
       <Card className="p-5">
         <p className="eyebrow text-accent flex items-center gap-2"><Swords size={14} /> Clásicos del grupo</p>
-        <p className="text-xs text-gray-500 mt-1">Los que más veces se enfrentaron.</p>
-        <ul className="divide-y divide-white/5 mt-2">
+        <p className="text-xs text-muted mt-1">Los que más veces se enfrentaron.</p>
+        <ul className="divide-y divide-line-2 mt-2">
           {rivals.map((p) => (
             <li key={p.a + p.b} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2.5 text-sm">
               <PlayerChip id={p.a} size={24} />
               <span className="font-black tabular-nums text-center whitespace-nowrap">
                 <span className={cn(p.against.w > p.against.l && 'text-primary')}>{p.against.w}</span>
-                <span className="text-gray-600 mx-1.5">-{p.against.d}-</span>
+                <span className="text-faint mx-1.5">-{p.against.d}-</span>
                 <span className={cn(p.against.l > p.against.w && 'text-primary')}>{p.against.l}</span>
               </span>
               <div className="justify-self-end"><PlayerChip id={p.b} size={24} /></div>
@@ -162,7 +162,7 @@ export function Versus({ matches }: { matches: Match[] }) {
     <div className="space-y-4">
       <Card className="p-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <Select v={a} set={setA} />
-        <span className="font-black text-gray-500">VS</span>
+        <span className="font-black text-muted">VS</span>
         <Select v={b} set={setB} />
       </Card>
       {h && (
@@ -170,45 +170,45 @@ export function Versus({ matches }: { matches: Match[] }) {
           <Card glow className="p-6">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
               <div className="flex flex-col items-center gap-2 text-center"><Avatar name={nameOf(a)} src={playersById.get(a)?.photoUrl} size={64} /><p className="font-black">{nameOf(a)}</p></div>
-              <p className="eyebrow text-gray-500">Enfrentados</p>
+              <p className="eyebrow text-muted">Enfrentados</p>
               <div className="flex flex-col items-center gap-2 text-center"><Avatar name={nameOf(b)} src={playersById.get(b)?.photoUrl} size={64} /><p className="font-black">{nameOf(b)}</p></div>
             </div>
             <div className="grid grid-cols-3 text-center mt-4">
               <p className={cn('text-4xl font-black tabular-nums', h.against.w > h.against.l && 'text-primary')}>{h.against.w}</p>
-              <p className="text-2xl font-black text-gray-500 tabular-nums self-center">{h.against.d}</p>
+              <p className="text-2xl font-black text-muted tabular-nums self-center">{h.against.d}</p>
               <p className={cn('text-4xl font-black tabular-nums', h.against.l > h.against.w && 'text-primary')}>{h.against.l}</p>
             </div>
-            <div className="grid grid-cols-3 text-center text-[10px] uppercase tracking-widest text-gray-500 font-bold">
+            <div className="grid grid-cols-3 text-center text-[10px] uppercase tracking-widest text-muted font-bold">
               <span>Ganó {nameOf(a)}</span><span>Empates</span><span>Ganó {nameOf(b)}</span>
             </div>
-            <p className="text-center text-sm text-gray-400 mt-5">
+            <p className="text-center text-sm text-muted mt-5">
               {h.against.pj === 0 ? 'Nunca jugaron en contra.' : h.against.w === h.against.l ? 'Paridad total.' :
                 `${nameOf(h.against.w > h.against.l ? a : b)} domina el cruce.`}
             </p>
           </Card>
           <div className="grid grid-cols-2 gap-3">
             <Card className="p-4 text-center">
-              <p className="eyebrow text-gray-500">Juntos</p>
+              <p className="eyebrow text-muted">Juntos</p>
               <p className="text-2xl font-black mt-1 tabular-nums">{h.together.pj ? `${Math.round(winPct(h.together) * 100)}%` : '—'}</p>
-              <p className="text-xs text-gray-500">{h.together.pj} partidos · {recText(h.together)}</p>
+              <p className="text-xs text-muted">{h.together.pj} partidos · {recText(h.together)}</p>
             </Card>
             <Card className="p-4 text-center">
-              <p className="eyebrow text-gray-500">Goles</p>
-              <p className="text-2xl font-black mt-1 tabular-nums">{h.goalsA} <span className="text-gray-600">-</span> {h.goalsB}</p>
-              <p className="text-xs text-gray-500">en partidos que jugaron los dos</p>
+              <p className="eyebrow text-muted">Goles</p>
+              <p className="text-2xl font-black mt-1 tabular-nums">{h.goalsA} <span className="text-faint">-</span> {h.goalsB}</p>
+              <p className="text-xs text-muted">en partidos que jugaron los dos</p>
             </Card>
           </div>
           {h.matches.length > 0 && (
             <Card className="p-5">
-              <p className="eyebrow text-gray-500 mb-2">Partidos que jugaron los dos</p>
-              <ul className="divide-y divide-white/5 text-sm">
+              <p className="eyebrow text-muted mb-2">Partidos que jugaron los dos</p>
+              <ul className="divide-y divide-line-2 text-sm">
                 {h.matches.slice(0, 15).map(({ match: m, same, outcomeA }) => (
                   <li key={m.id}>
-                    <Link to={`${base}/partido/${m.id}`} className="flex items-center gap-3 py-2 hover:text-white">
-                      <span className="w-[4.5rem] sm:w-28 shrink-0 text-gray-400 whitespace-nowrap text-xs sm:text-sm">{formatMatchDate(m.date).replace(/ de /, ' ').replace(/^(\d+ \w{3})\w*/, '$1')}</span>
+                    <Link to={`${base}/partido/${m.id}`} className="flex items-center gap-3 py-2 hover:text-ink">
+                      <span className="w-[4.5rem] sm:w-28 shrink-0 text-muted whitespace-nowrap text-xs sm:text-sm">{formatMatchDate(m.date).replace(/ de /, ' ').replace(/^(\d+ \w{3})\w*/, '$1')}</span>
                       <span className={cn('text-[10px] font-black uppercase rounded px-1.5 py-0.5 whitespace-nowrap shrink-0', same ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent')}>{same ? 'Juntos' : 'Rivales'}</span>
                       <span className="flex-1 text-right font-bold tabular-nums">{m.scoreA}-{m.scoreB}</span>
-                      <span className="w-24 sm:w-28 shrink-0 text-right text-xs text-gray-400 truncate">
+                      <span className="w-24 sm:w-28 shrink-0 text-right text-xs text-muted truncate">
                         {same ? (outcomeA === 'W' ? 'Ganaron' : outcomeA === 'D' ? 'Empataron' : 'Perdieron') : outcomeA === 'D' ? 'Empate' : `Ganó ${nameOf(outcomeA === 'W' ? a : b)}`}
                       </span>
                     </Link>
@@ -217,7 +217,7 @@ export function Versus({ matches }: { matches: Match[] }) {
               </ul>
             </Card>
           )}
-          <p className="text-[11px] text-gray-600 text-center">{group.teams[0].name} / {group.teams[1].name} no importa acá: cuenta si estaban del mismo lado o enfrentados.</p>
+          <p className="text-[11px] text-faint text-center">{group.teams[0].name} / {group.teams[1].name} no importa acá: cuenta si estaban del mismo lado o enfrentados.</p>
         </>
       )}
     </div>

@@ -9,7 +9,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { reminderDue } from '../../src/lib/schedule';
 import type { Group, Match, Member } from '../../src/lib/types';
 import { reminderEmail, resultEmail, sendMail, voteEmail, type MailConfig } from './mail';
-import { PRO_PRICES } from '../../src/lib/plans';
+import { METHOD, PERIOD_DAYS, PRICES, type Currency, type Period } from '../../src/lib/plans';
 
 initializeApp();
 const db = getFirestore();
@@ -374,24 +374,26 @@ export const onMatchUpdated = onDocumentUpdated(
 // proveedor, que escribe exactamente lo mismo (plan + registro del pago).
 // ------------------------------------------------------------------
 
-export const simulateCheckout = onCall(async (req: CallableRequest<{ groupId: string; currency?: 'ARS' | 'USD'; card?: string }>) => {
-  const { groupId, currency = 'ARS', card = '' } = req.data ?? ({} as never);
+export const simulateCheckout = onCall(async (req: CallableRequest<{ groupId: string; currency?: Currency; period?: Period; card?: string }>) => {
+  const { groupId, card = '' } = req.data ?? ({} as never);
+  const currency: Currency = req.data?.currency === 'USD' ? 'USD' : 'ARS';
+  const period: Period = req.data?.period === 'year' ? 'year' : 'month';
   if (!req.auth) throw new HttpsError('unauthenticated', 'Tenés que iniciar sesión.');
   const group = await loadGroup(groupId);
-  if (!group.adminUids.includes(req.auth.uid)) throw new HttpsError('permission-denied', 'Solo los admins pueden activar Pro.');
+  if (!group.adminUids.includes(req.auth.uid)) throw new HttpsError('permission-denied', 'Solo los admins pueden suscribir al grupo.');
   // Tarjeta de prueba que "rechaza" el pago, para probar ese caso
   if (card.replace(/\D/g, '').endsWith('0002')) throw new HttpsError('failed-precondition', 'Pago rechazado (tarjeta de prueba que rechaza).');
-  const price = PRO_PRICES[currency] ?? PRO_PRICES.ARS;
+  const price = PRICES[period][currency];
   const now = Date.now();
   const from = group.plan?.tier === 'pro' && group.plan.until > now ? group.plan.until : now;
-  const until = from + 365 * 86400_000;
+  const until = from + PERIOD_DAYS[period] * 86400_000;
   const payRef = groupRef(groupId).collection('payments').doc();
   const batch = db.batch();
   batch.set(payRef, {
-    amount: price.amount, currency, method: `${price.method} (simulado)`, months: 12,
+    amount: price.amount, currency, method: `${METHOD[currency]} (simulado)`, period,
     byUid: req.auth.uid, at: now, simulated: true,
   });
-  batch.update(groupRef(groupId), { plan: { tier: 'pro', since: group.plan?.since ?? now, until, simulated: true } });
+  batch.update(groupRef(groupId), { plan: { tier: 'pro', period, since: group.plan?.since ?? now, until, simulated: true } });
   await batch.commit();
   logger.info(`Pro simulado activado: ${group.slug} hasta ${new Date(until).toISOString()}`);
   return { until, paymentId: payRef.id };

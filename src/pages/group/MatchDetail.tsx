@@ -78,16 +78,16 @@ export default function MatchDetail() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <button onClick={() => nav(-1)} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white"><ArrowLeft size={16} /> Volver</button>
+      <button onClick={() => nav(-1)} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft size={16} /> Volver</button>
       {justSaved && !adOpen && (
-        <Card glow className="p-5 bg-gradient-to-br from-primary/10 to-transparent">
-          <p className="font-black text-lg">¡Partido cargado! 🎉</p>
-          <p className="text-sm text-gray-400 mt-1">La tabla ya se actualizó. Mandale el resultado al grupo:</p>
+        <Card className="p-5 border-l-4 border-l-primary">
+          <p className="font-black uppercase text-xl">Partido cargado</p>
+          <p className="text-sm text-muted mt-1">La tabla ya se actualizó. Mandale el resultado al grupo:</p>
           <div className="grid grid-cols-2 gap-2 mt-4">
             <Button onClick={openPreview}><ImageIcon size={15} /> Imagen</Button>
             <Button variant="outline" onClick={copyText}><Copy size={15} /> Copiar texto</Button>
           </div>
-          <button onClick={() => setParams({}, { replace: true })} className="text-xs text-gray-500 mt-3 hover:text-white">Cerrar</button>
+          <button onClick={() => setParams({}, { replace: true })} className="text-xs text-muted mt-3 hover:text-ink">Cerrar</button>
         </Card>
       )}
       <MatchCard match={m} />
@@ -98,21 +98,21 @@ export default function MatchDetail() {
         </div>
       )}
 
-      {m.notes && <Card className="p-4 text-sm text-gray-300 whitespace-pre-wrap">{m.notes}</Card>}
+      {m.notes && <Card className="p-4 text-sm text-ink-2 whitespace-pre-wrap">{m.notes}</Card>}
 
       {v && (
         <Card className="p-5">
           <div className="flex items-center justify-between">
             <p className="eyebrow text-accent flex items-center gap-2"><Vote size={14} /> Votación de la figura</p>
-            <span className={cn('text-[10px] font-black uppercase tracking-widest rounded-full px-2.5 py-1',
-              v.status === 'open' ? 'bg-primary/10 text-primary' : 'bg-white/5 text-gray-400')}>
+            <span className={cn('text-[10px] font-black uppercase tracking-widest rounded-sm px-2.5 py-1',
+              v.status === 'open' ? 'bg-primary/10 text-primary' : 'bg-paper text-muted')}>
               {v.status === 'open' ? 'Abierta' : 'Cerrada'}
             </span>
           </div>
           {v.status === 'open' && v.invited === 0 && isAdmin && (
             <p className="text-xs text-accent mt-2">Ningún jugador de este partido tiene mail cargado, así que no salieron mails. Cargalos en Jugadores y tocá “Reenviar”, o elegí la figura a mano.</p>
           )}
-          <p className="text-sm text-gray-400 mt-2">
+          <p className="text-sm text-muted mt-2">
             {v.voters} de {v.invited} votaron
             {v.status === 'open' && ` · cierra el ${new Date(v.closesAt).toLocaleString('es-AR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}`}
           </p>
@@ -121,13 +121,13 @@ export default function MatchDetail() {
               {tally.map(([id, n]) => (
                 <div key={id} className="flex items-center gap-3 text-sm">
                   <span className="w-28 truncate font-semibold">{nameOf(id)}</span>
-                  <div className="flex-1 h-2 rounded-full bg-white/5 overflow-hidden">
+                  <div className="flex-1 h-2 rounded-sm bg-paper overflow-hidden">
                     <div className="h-full bg-accent" style={{ width: `${(n / tally[0][1]) * 100}%` }} />
                   </div>
-                  <span className="w-6 text-right tabular-nums text-gray-400">{n}</span>
+                  <span className="w-6 text-right tabular-nums text-muted">{n}</span>
                 </div>
               ))}
-              {v.status === 'open' && <p className="text-[11px] text-gray-600">Solo los admins ven los votos mientras la votación está abierta.</p>}
+              {v.status === 'open' && <p className="text-[11px] text-faint">Solo los admins ven los votos mientras la votación está abierta.</p>}
             </div>
           )}
           {v.status === 'open' && amIn && (
@@ -138,7 +138,7 @@ export default function MatchDetail() {
 
       {isAdmin && (
         <Card className="p-5 space-y-3">
-          <p className="eyebrow text-gray-500">Admin</p>
+          <p className="eyebrow text-muted">Admin</p>
           <div className="grid sm:grid-cols-2 gap-2">
             <Link to={`${base}/cargar/${m.id}`}><Button variant="outline" className="w-full"><Pencil size={15} /> Editar partido</Button></Link>
             <Button variant="outline" onClick={() => setPickOpen(true)}><Star size={15} /> {v?.status === 'open' ? 'Cerrar votación' : 'Elegir figura'}</Button>
@@ -160,21 +160,21 @@ export default function MatchDetail() {
       <AdInterstitial open={adOpen} onClose={dismissNew} />
 
       <Modal open={!!preview} onClose={() => setPreview(null)} title="Imagen del partido">
-        {preview && <img src={preview} alt="Resultado para compartir" className="w-full rounded-xl border border-white/10" />}
+        {preview && <img src={preview} alt="Resultado para compartir" className="w-full rounded-md border border-line" />}
         <Button className="w-full mt-4" onClick={doShare} loading={sharing}>Compartir / descargar</Button>
       </Modal>
 
       <Modal open={pickOpen} onClose={() => setPickOpen(false)} title="Figura del partido">
-        <p className="text-sm text-gray-400 mb-4">{v?.status === 'open' ? 'Se cierra la votación y queda como figura el que elijas.' : 'Elegí la figura.'}</p>
+        <p className="text-sm text-muted mb-4">{v?.status === 'open' ? 'Se cierra la votación y queda como figura el que elijas.' : 'Elegí la figura.'}</p>
         <div className="grid grid-cols-2 gap-2">
           {[...m.teamA, ...m.teamB].map((id) => {
             const votes = tallyMap[id] ?? 0;
             return (
               <button key={id} disabled={busy}
                 onClick={() => run(() => closeVoting(group.id, m.id, id, v?.status === 'open' ? live : undefined), `Figura: ${nameOf(id)}`).then(() => setPickOpen(false))}
-                className={cn('text-left px-3 py-2.5 rounded-xl border text-sm font-semibold transition-colors',
-                  m.motm === id ? 'border-accent bg-accent/10 text-accent' : 'border-white/10 hover:bg-white/5')}>
-                {nameOf(id)} {votes > 0 && <span className="text-xs text-gray-500">· {votes} votos</span>}
+                className={cn('text-left px-3 py-2.5 rounded-md border text-sm font-semibold transition-colors',
+                  m.motm === id ? 'border-accent bg-accent/10 text-accent' : 'border-line hover:bg-paper')}>
+                {nameOf(id)} {votes > 0 && <span className="text-xs text-muted">· {votes} votos</span>}
               </button>
             );
           })}

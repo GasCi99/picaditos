@@ -33,31 +33,26 @@ export function drawResultCard(d: ShareCardData): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d')!;
-  const font = (w: number, s: number) => `${w} ${s}px Inter, system-ui, -apple-system, sans-serif`;
+  const font = (w: number, s: number) => `${w} ${s}px 'Barlow Condensed', Barlow, system-ui, -apple-system, sans-serif`;
 
   // Fondo
-  ctx.fillStyle = '#0a0a0a';
-  ctx.fillRect(0, 0, W, H);
-  const g = ctx.createRadialGradient(W / 2, 0, 50, W / 2, 0, 900);
-  g.addColorStop(0, 'rgba(16,185,129,0.28)');
-  g.addColorStop(1, 'rgba(16,185,129,0)');
-  ctx.fillStyle = g;
+  ctx.fillStyle = '#0f402a';
   ctx.fillRect(0, 0, W, H);
 
   // Cancha estilizada
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
   ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(W / 2, 640, 170, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, 640); ctx.lineTo(W, 640); ctx.stroke();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#10b981';
+  ctx.fillStyle = '#a6dcb5';
   ctx.font = font(900, 34);
   ctx.fillText('PICADITOS', W / 2, 110);
   ctx.fillStyle = '#ffffff';
   ctx.font = font(900, 64);
   ctx.fillText(fit(ctx, d.groupName, W - 140), W / 2, 200);
-  ctx.fillStyle = '#9ca3af';
+  ctx.fillStyle = '#bcd0c2';
   ctx.font = font(600, 36);
   ctx.fillText(d.date, W / 2, 260);
 
@@ -68,15 +63,15 @@ export function drawResultCard(d: ShareCardData): HTMLCanvasElement {
     ctx.fillStyle = t.color;
     ctx.beginPath(); ctx.arc(x, 380, 34, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#e5e7eb';
+    ctx.fillStyle = '#eef3ef';
     ctx.font = font(800, 40);
     ctx.fillText(fit(ctx, t.name.toUpperCase(), 380), x, 470);
     const win = t.score > (i === 0 ? d.teamB.score : d.teamA.score);
-    ctx.fillStyle = win ? '#10b981' : '#ffffff';
+    ctx.fillStyle = win ? '#a6dcb5' : '#ffffff';
     ctx.font = font(900, 220);
     ctx.fillText(String(t.score), x, 700);
   });
-  ctx.fillStyle = '#4b5563';
+  ctx.fillStyle = '#5f8a70';
   ctx.font = font(900, 120);
   ctx.fillText('-', W / 2, 670);
 
@@ -87,7 +82,7 @@ export function drawResultCard(d: ShareCardData): HTMLCanvasElement {
     const list = t.scorers.slice(0, maxRows);
     if (t.scorers.length > maxRows) list[maxRows - 1] = `+${t.scorers.length - maxRows + 1} más`;
     list.forEach((s, j) => {
-      ctx.fillStyle = '#d1d5db';
+      ctx.fillStyle = '#dfe8e1';
       ctx.fillText(fit(ctx, s, 420), cols[i], 790 + j * 46);
     });
   });
@@ -99,7 +94,7 @@ export function drawResultCard(d: ShareCardData): HTMLCanvasElement {
     ctx.fillStyle = 'rgba(245,158,11,0.12)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(245,158,11,0.45)'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#f2c94c';
     ctx.font = font(900, 28);
     ctx.fillText('⭐ FIGURA DEL PARTIDO', W / 2, y - 22);
     ctx.fillStyle = '#ffffff';
@@ -107,7 +102,7 @@ export function drawResultCard(d: ShareCardData): HTMLCanvasElement {
     ctx.fillText(fit(ctx, d.motm, W - 320), W / 2, y + 30);
   }
 
-  ctx.fillStyle = '#6b7280';
+  ctx.fillStyle = '#8fb39c';
   ctx.font = font(600, 28);
   ctx.fillText(d.footer ?? 'Las estadísticas de tu partido fijo · picaditos', W / 2, H - 60);
   return c;
@@ -155,24 +150,18 @@ export function drawYearCard(d: YearCardData): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d')!;
-  const font = (w: number, s: number) => `${w} ${s}px Inter, system-ui, -apple-system, sans-serif`;
-  ctx.fillStyle = '#0a0a0a';
-  ctx.fillRect(0, 0, W, H);
-  const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, 'rgba(245,158,11,0.22)');
-  g.addColorStop(0.5, 'rgba(10,10,10,0)');
-  g.addColorStop(1, 'rgba(16,185,129,0.22)');
-  ctx.fillStyle = g;
+  const font = (w: number, s: number) => `${w} ${s}px 'Barlow Condensed', Barlow, system-ui, -apple-system, sans-serif`;
+  ctx.fillStyle = '#0f402a';
   ctx.fillRect(0, 0, W, H);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#f59e0b';
+  ctx.fillStyle = '#f2c94c';
   ctx.font = font(900, 34);
   ctx.fillText(`RESUMEN ${d.year}`, W / 2, 120);
   ctx.fillStyle = '#ffffff';
   ctx.font = font(900, 70);
   ctx.fillText(fit(ctx, d.groupName, W - 140), W / 2, 215);
-  ctx.fillStyle = '#9ca3af';
+  ctx.fillStyle = '#bcd0c2';
   ctx.font = font(600, 36);
   ctx.fillText(`${d.matches} partidos · ${d.goals} goles`, W / 2, 280);
 
@@ -180,22 +169,22 @@ export function drawYearCard(d: YearCardData): HTMLCanvasElement {
   d.awards.slice(0, 6).forEach((a, i) => {
     const y = top + i * rowH;
     roundRect(ctx, 90, y, W - 180, rowH - 20, 26);
-    ctx.fillStyle = i === 0 ? 'rgba(245,158,11,0.14)' : 'rgba(255,255,255,0.05)';
+    ctx.fillStyle = i === 0 ? 'rgba(245,158,11,0.14)' : 'rgba(255,255,255,0.09)';
     ctx.fill();
     ctx.textAlign = 'left';
-    ctx.fillStyle = i === 0 ? '#f59e0b' : '#9ca3af';
+    ctx.fillStyle = i === 0 ? '#f2c94c' : '#bcd0c2';
     ctx.font = font(800, 24);
     ctx.fillText(a.label.toUpperCase(), 130, y + 42);
     ctx.fillStyle = '#ffffff';
     ctx.font = font(900, 42);
     ctx.fillText(fit(ctx, a.name, 600), 130, y + 88);
     ctx.textAlign = 'right';
-    ctx.fillStyle = i === 0 ? '#f59e0b' : '#10b981';
+    ctx.fillStyle = i === 0 ? '#f2c94c' : '#a6dcb5';
     ctx.font = font(900, 46);
     ctx.fillText(a.value, W - 130, y + 76);
   });
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#6b7280';
+  ctx.fillStyle = '#8fb39c';
   ctx.font = font(600, 28);
   ctx.fillText('Las estadísticas de tu partido fijo · picaditos', W / 2, H - 60);
   return c;

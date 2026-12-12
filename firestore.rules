@@ -14,24 +14,8 @@ service cloud.firestore {
     function groupData(gid) { return get(groupPath(gid)).data; }
     function isOwner(gid) { return signedIn() && groupData(gid).ownerUid == uid(); }
     function isAdmin(gid) { return signedIn() && uid() in groupData(gid).adminUids; }
-    function isMember(gid) {
-      return signedIn() && exists(/databases/$(database)/documents/groups/$(gid)/members/$(uid()));
-    }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
-    function myPlayerId(gid) {
-      return get(/databases/$(database)/documents/groups/$(gid)/members/$(uid())).data.get('playerId', null);
-    }
-    // Fotos: se guardan comprimidas (~10-30 KB) dentro del jugador
-    function validPhoto(d) { return !('photoUrl' in d) || (d.photoUrl is string && d.photoUrl.size() < 120000); }
 
-    function validGroup(d) {
-      return d.name is string && d.name.size() > 0 && d.name.size() <= 60
-        && d.slug is string && d.slug.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$')
-        && d.adminUids is list && d.adminUids.size() <= 20
-        && d.ownerUid in d.adminUids
-        && d.teams is list && d.teams.size() == 2
-        && d.points is map && d.schedule is map;
-    }
 
     // Reserva de links únicos (/g/<slug>)
     match /slugs/{slug} {
@@ -53,6 +37,32 @@ service cloud.firestore {
     match /groups/{gid} {
       allow read: if true;
 
+      function isMember(gid) {
+        return signedIn() && exists(/databases/$(database)/documents/groups/$(gid)/members/$(uid()));
+      }
+      function myPlayerId(gid) {
+        return get(/databases/$(database)/documents/groups/$(gid)/members/$(uid())).data.get('playerId', null);
+      }
+      // Fotos: se guardan comprimidas (~10-30 KB) dentro del jugador
+      function validPhoto(d) { return !('photoUrl' in d) || (d.photoUrl is string && d.photoUrl.size() < 120000); }
+      function validGroup(d) {
+        return d.name is string && d.name.size() > 0 && d.name.size() <= 60
+          && d.slug is string && d.slug.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$')
+          && d.adminUids is list && d.adminUids.size() <= 20
+          && d.ownerUid in d.adminUids
+          && d.teams is list && d.teams.size() == 2
+          && d.points is map && d.schedule is map;
+      }
+
+      // MODO PRUEBA: la suscripción la puede escribir un admin solo si está marcada como simulada.
+      // Con pagos reales se saca y "plan" lo escribe únicamente el servidor.
+      function planOk() {
+        let p = request.resource.data.plan;
+        return !changed().hasAny(['plan'])
+          || (p.simulated == true && p.tier in ['free', 'pro'] && p.until is int
+              && p.keys().hasOnly(['tier', 'period', 'since', 'until', 'simulated']));
+      }
+
       allow create: if signedIn()
         && validGroup(request.resource.data)
         && request.resource.data.ownerUid == uid()
@@ -65,7 +75,8 @@ service cloud.firestore {
       // Los admins pueden cambiar la configuración, pero no la lista de admins.
       // El campo "reminder" lo maneja solo el servidor.
       allow update: if validGroup(request.resource.data)
-        && !changed().hasAny(['ownerUid', 'slug', 'createdAt', 'reminder', 'plan'])
+        && !changed().hasAny(['ownerUid', 'slug', 'createdAt', 'reminder'])
+        && planOk()
         && (isOwner(gid) || (isAdmin(gid) && !changed().hasAny(['adminUids'])));
 
       allow delete: if isOwner(gid);
@@ -120,9 +131,15 @@ service cloud.firestore {
       }
 
       // Pagos (simulados por ahora): los escribe solo el servidor
+      // MODO PRUEBA (pagos simulados): un admin puede registrar un pago marcado como simulado.
+      // Cuando se conecten pagos reales, esto vuelve a "write: if false" y lo escribe solo el servidor.
       match /payments/{paymentId} {
         allow read: if isAdmin(gid);
-        allow write: if false;
+        allow create: if isAdmin(gid)
+          && request.resource.data.simulated == true
+          && request.resource.data.byUid == uid()
+          && request.resource.data.keys().hasOnly(['amount', 'currency', 'method', 'period', 'byUid', 'at', 'simulated']);
+        allow update, delete: if false;
       }
 
       // Mails de los jugadores (para mandar la votación). Privado.

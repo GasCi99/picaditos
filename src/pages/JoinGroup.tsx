@@ -23,7 +23,7 @@ export default function JoinGroup() {
   }, [groupId]);
 
   if (loading || group === undefined) return <Spinner />;
-  if (!group) return <div className="max-w-md mx-auto px-4 py-16 text-center text-gray-400">Este link de invitación no es válido.</div>;
+  if (!group) return <div className="max-w-md mx-auto px-4 py-16 text-center text-muted">Este link de invitación no es válido.</div>;
 
   const join = async () => {
     setJoining(true);
@@ -43,14 +43,13 @@ export default function JoinGroup() {
   return (
     <div className="max-w-md mx-auto px-4 py-16">
       <Card className="p-8 text-center" glow>
-        <div className="text-5xl mb-4">⚽</div>
         <p className="eyebrow text-primary">Te invitaron a</p>
         <h1 className="text-3xl font-black tracking-tight mt-2">{group.name}</h1>
-        <p className="text-sm text-gray-400 mt-3">Uniéndote podés votar la figura de cada partido y decir cuál jugador sos vos. Para ver la tabla no hace falta.</p>
+        <p className="text-sm text-muted mt-3">Uniéndote podés votar la figura de cada partido y decir cuál jugador sos vos. Para ver la tabla no hace falta.</p>
         <Button className="w-full mt-6 py-4" onClick={join} loading={joining}>
           {user ? 'Unirme al grupo' : 'Entrar con Google y unirme'}
         </Button>
-        <button onClick={() => nav(`/g/${group.slug}`)} className="text-sm text-gray-500 mt-4 hover:text-gray-300">Solo ver el grupo</button>
+        <button onClick={() => nav(`/g/${group.slug}`)} className="text-sm text-muted mt-4 hover:text-ink">Solo ver el grupo</button>
       </Card>
     </div>
   );

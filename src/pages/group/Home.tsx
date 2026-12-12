@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { useGroup } from '@/hooks/useGroup';
 import MatchCard from '@/components/MatchCard';
 import { Avatar, Button, Card } from '@/components/ui';
+import { TrialBanner } from '@/components/PlanBanner';
 import { localDateStr, nextOccurrence, zonedParts } from '@/lib/schedule';
 import { monthAwards, previousMonthKey, type PlayerRow } from '@/lib/stats';
 import { WEEKDAYS } from '@/lib/types';
@@ -18,7 +19,7 @@ function Countdown({ target }: { target: Date }) {
     return () => clearInterval(t);
   }, []);
   const diff = target.getTime() - now;
-  if (diff <= 0) return <p className="text-2xl font-black text-primary mt-4 animate-pulse">¡Se está jugando!</p>;
+  if (diff <= 0) return <p className="font-display font-bold uppercase text-2xl text-primary">Se está jugando</p>;
   const s = Math.floor(diff / 1000);
   const parts = [
     [Math.floor(s / 86400), 'días'],
@@ -27,11 +28,11 @@ function Countdown({ target }: { target: Date }) {
     [s % 60, 'seg'],
   ] as const;
   return (
-    <div className="flex justify-center gap-2.5 md:gap-4 mt-4">
+    <div className="flex divide-x divide-line">
       {parts.map(([n, l]) => (
-        <div key={l} className="w-[72px] md:w-24 py-3 bg-surface border border-white/[0.07] rounded-xl">
-          <p className="text-3xl md:text-4xl font-black text-primary tabular-nums">{String(n).padStart(2, '0')}</p>
-          <p className="text-[10px] uppercase tracking-widest text-gray-500 font-bold">{l}</p>
+        <div key={l} className="flex-1 text-center px-2">
+          <p className="font-display font-bold text-3xl tabular-nums text-ink">{String(n).padStart(2, '0')}</p>
+          <p className="text-[11px] uppercase tracking-wider text-muted">{l}</p>
         </div>
       ))}
     </div>
@@ -45,14 +46,14 @@ function AwardCard({ title, icon, row, detail, color }: { title: string; icon: R
       <p className="eyebrow flex items-center gap-2" style={{ color }}>{icon}{title}</p>
       {row ? (
         <Link to={`${base}/jugador/${row.playerId}`} className="flex items-center gap-4 mt-4">
-          <Avatar name={nameOf(row.playerId)} src={playersById.get(row.playerId)?.photoUrl} size={56} className="ring-2 ring-offset-2 ring-offset-surface" />
+          <Avatar name={nameOf(row.playerId)} src={playersById.get(row.playerId)?.photoUrl} size={56} />
           <div>
-            <p className="text-2xl font-black tracking-tight">{nameOf(row.playerId)}</p>
-            <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mt-0.5">{detail}</p>
+            <p className="text-2xl font-black uppercase">{nameOf(row.playerId)}</p>
+            <p className="text-xs text-muted font-bold uppercase tracking-wider mt-0.5">{detail}</p>
           </div>
         </Link>
       ) : (
-        <p className="text-sm text-gray-500 italic mt-4">Sin datos del mes anterior</p>
+        <p className="text-sm text-muted italic mt-4">Sin datos del mes anterior</p>
       )}
     </Card>
   );
@@ -77,10 +78,11 @@ export default function GroupHome() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-5 max-w-3xl mx-auto">
+      <TrialBanner />
       {canVote && (
         <Link to={`${base}/votar/${openVote.id}`}>
-          <Card className="p-4 flex items-center gap-3 border-accent/30 bg-accent/5 hover:bg-accent/10 transition-colors">
+          <Card className="p-4 flex items-center gap-3 border-accent bg-accent-soft">
             <Vote className="text-accent shrink-0" />
             <p className="flex-1 text-sm"><b>Votá la figura</b> del último partido</p>
             <span className="text-accent font-bold text-sm">Votar →</span>
@@ -91,10 +93,9 @@ export default function GroupHome() {
       {last ? (
         <MatchCard match={last} label="Último resultado" detailLink />
       ) : (
-        <Card glow className="p-8 text-center">
-          <div className="text-5xl">⚽</div>
-          <h2 className="text-2xl font-black mt-3">Todavía no hay partidos</h2>
-          <p className="text-gray-400 text-sm mt-2">
+        <Card className="p-8 text-center">
+          <h2 className="text-2xl font-black uppercase">Todavía no hay partidos</h2>
+          <p className="text-muted text-sm mt-2">
             {isAdmin ? 'Cargá el primero y la tabla se arma sola.' : 'Cuando un admin cargue el primer partido, acá vas a ver el resultado.'}
           </p>
           {isAdmin && (
@@ -104,19 +105,19 @@ export default function GroupHome() {
       )}
 
       {next && (
-        <section className="text-center py-4">
-          <p className="eyebrow text-primary">Próximo partido</p>
-          <p className="text-sm text-gray-400 mt-1">
-            {WEEKDAYS[zonedParts(next, group.schedule.timezone).weekday]} {group.schedule.time} hs
-          </p>
-          <Countdown target={next} />
-        </section>
+        <Card className="p-4 sm:flex items-center gap-6">
+          <div className="mb-3 sm:mb-0 sm:w-40 shrink-0">
+            <p className="eyebrow text-muted">Próximo partido</p>
+            <p className="font-display font-bold uppercase text-xl">{WEEKDAYS[zonedParts(next, group.schedule.timezone).weekday]} {group.schedule.time} hs</p>
+          </div>
+          <div className="flex-1"><Countdown target={next} /></div>
+        </Card>
       )}
 
       <div className="grid md:grid-cols-2 gap-4">
-        <AwardCard title={`Figura de ${monthName(prevKey)}`} icon={<Star size={14} />} color="#f59e0b" row={awards.mvp}
+        <AwardCard title={`Figura de ${monthName(prevKey)}`} icon={<Star size={14} />} color="#8a6406" row={awards.mvp}
           detail={awards.mvp ? `${awards.mvp.motm} ${awards.mvp.motm === 1 ? 'vez figura' : 'veces figura'}` : ''} />
-        <AwardCard title={`Goleador de ${monthName(prevKey)}`} icon={<Trophy size={14} />} color="#10b981" row={awards.topScorer}
+        <AwardCard title={`Goleador de ${monthName(prevKey)}`} icon={<Trophy size={14} />} color="#17613b" row={awards.topScorer}
           detail={awards.topScorer ? `${awards.topScorer.goals} goles` : ''} />
       </div>
 
@@ -129,15 +130,15 @@ export default function GroupHome() {
         return (
           <div className="grid sm:grid-cols-2 gap-3">
             <Link to={`${base}/resumen/${reviewYear}`}>
-              <Card className={'p-4 flex items-center gap-3 h-full hover:bg-white/[0.03] transition-colors' + (highlight ? ' border-accent/30 bg-accent/5' : '')}>
+              <Card className={'p-4 flex items-center gap-3 h-full hover:bg-paper transition-colors' + (highlight ? ' border-accent' : '')}>
                 <Sparkles className="text-accent shrink-0" />
-                <div className="flex-1"><p className="font-bold">Resumen {reviewYear}</p><p className="text-xs text-gray-500">Premios del año, duplas y más</p></div>
+                <div className="flex-1"><p className="font-bold">Resumen {reviewYear}</p><p className="text-xs text-muted">Premios del año, duplas y más</p></div>
               </Card>
             </Link>
             <Link to={`${base}/equipos`}>
-              <Card className="p-4 flex items-center gap-3 h-full hover:bg-white/[0.03] transition-colors">
+              <Card className="p-4 flex items-center gap-3 h-full hover:bg-paper transition-colors">
                 <Shuffle className="text-primary shrink-0" />
-                <div className="flex-1"><p className="font-bold">Armar equipos</p><p className="text-xs text-gray-500">Parejos según cómo viene cada uno</p></div>
+                <div className="flex-1"><p className="font-bold">Armar equipos</p><p className="text-xs text-muted">Parejos según cómo viene cada uno</p></div>
               </Card>
             </Link>
           </div>

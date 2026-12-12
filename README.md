@@ -1,4 +1,4 @@
-# ⚽ Picaditos
+# Picaditos
 
 Las estadísticas del partido fijo con amigos, para cualquier grupo del mundo.
 Cada grupo tiene su link (`/g/<nombre>`), su tabla por temporada, historial, jugadores
@@ -32,17 +32,26 @@ y la figura de cada partido votada por mail.
 - **Fotos**: los admins suben la foto de cada jugador y cada uno puede cambiar la suya (se recorta y comprime en el celular).
 - **Anuncio de la figura**: cuando se define la figura, les llega un mail a todos los jugadores con el resultado (una sola vez).
 - **Compartir**: imagen del resultado lista para WhatsApp/Instagram y el texto para pegar en el grupo.
-- **Resumen del año** (Pro): premios del año, dupla, clásico, el año de cada jugador e imagen para compartir.
+- **Resumen del año** (con suscripción): premios del año, dupla, clásico, el año de cada jugador e imagen para compartir.
 
 ## Simulación (todavía sin conexiones reales)
 
 - **Anuncios de prueba**: banners en Inicio, Tabla, Historial, Jugadores y perfiles, y un anuncio de 5 s (se salta a los 3 s)
   al entrar al grupo (como mucho cada 30 min) y después de guardar un partido. Nunca en la pantalla de cargar ni de votar.
   Los anunciantes son inventados (`src/components/Ads.tsx`); para los reales se cambia ese archivo por AdSense / AdMob.
-- **Plan Pro con pago simulado**: $8.000 o USD 9,99 por grupo por año. Tarjeta `4242 4242 4242 4242` aprueba,
-  `…0002` rechaza. No se cobra nada. Lo hace la función `simulateCheckout`, que escribe el plan y el registro del pago
-  igual que lo haría el webhook de Mercado Pago o Stripe; para conectarlo de verdad se reemplaza solo esa función.
-  Pro saca los anuncios y desbloquea el resumen del año y exportar el historial (CSV).
+- **Suscripción por grupo con pago simulado** (`src/lib/plans.ts`):
+  - Mirar (tabla, historial, estadísticas, armar equipos) es gratis siempre, para todos.
+  - Cada grupo nuevo tiene **30 días de prueba** para cargar partidos, con un mínimo garantizado de **4 partidos**.
+  - Después, para cargar partidos nuevos, un admin suscribe al grupo: **$2.990/mes o $24.990/año** (USD 2,99 / 24,99).
+    La suscripción también saca los anuncios, desbloquea el resumen del año y la exportación a Excel.
+  - Tarjeta `4242 4242 4242 4242` aprueba, `…0002` rechaza. No se cobra nada.
+  - Con servidor lo hace la función `simulateCheckout`. En el plan gratis de Firebase (sin servidor) el admin escribe
+    la suscripción directo, y las reglas solo lo permiten si está marcada `simulated: true` (MODO PRUEBA en
+    `firestore.rules`). Para cobrar de verdad se saca eso y el plan lo escribe solo el webhook de Mercado Pago.
+  - El límite de la prueba se controla en la app; con pagos reales conviene controlarlo también en el servidor.
+- **Login simulado** (`VITE_FAKE_LOGIN=on`, `src/services/auth.tsx`): al tocar "Entrar" aparece un selector de cuentas
+  de Google inventadas (o escribís un nombre). Crea una cuenta anónima de Firebase con ese nombre, para probar cómo es
+  registrarse sin usar cuentas reales. Abajo hay un link para entrar con la cuenta de Google real.
 
 ## Estructura
 
@@ -54,7 +63,7 @@ src/                 Web (React + Vite + Tailwind)
   lib/paste.ts       Lectura del partido pegado de WhatsApp
   lib/teams.ts       Armado de equipos parejos
   lib/shareCard.ts   Imágenes para compartir (canvas)
-  lib/plans.ts       Plan Pro y precios
+  lib/plans.ts       Prueba gratis, suscripción y precios
   services/db.ts     Lecturas/escrituras a Firestore
   pages/             Pantallas
 functions/src/       Servidor (Cloud Functions): mails, votación, cierre y recordatorios
@@ -67,7 +76,7 @@ scripts/             Prueba de punta a punta y datos de ejemplo para los emulado
 - Página: https://picaditos-futbol.web.app (grupo de ejemplo: https://picaditos-futbol.web.app/g/demo)
 - Proyecto de Firebase `picaditos-futbol`, en el **plan gratis (Spark)**: guarda datos, login con Google y la página.
   No tiene Cloud Functions, así que se compila con `VITE_SERVER=off` (está en `.env.production`):
-  sin mails, figura elegida a mano y el Pro de prueba guardado en el navegador.
+  sin mails y con la figura elegida a mano. También usa `VITE_FAKE_LOGIN=on` (login simulado).
 - Para volver a publicar: `npm run build && firebase deploy --only hosting,firestore`.
 - Para pasar a la versión completa: plan Blaze, sacar `VITE_SERVER=off` y `firebase deploy` (ver abajo).
 

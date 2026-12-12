@@ -109,7 +109,7 @@ export default function Players() {
   const section = (title: string, list: Player[]) =>
     list.length > 0 && (
       <section>
-        <p className="eyebrow text-gray-500 mb-3">{title} · {list.length}</p>
+        <p className="eyebrow text-muted mb-3">{title} · {list.length}</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {list.map((p) => {
             const s = stats.get(p.id);
@@ -118,14 +118,14 @@ export default function Players() {
                 <Link to={`${base}/jugador/${p.id}`} className="flex flex-col items-center w-full">
                   <Avatar name={p.name} src={p.photoUrl} size={64} />
                   <p className="font-black mt-3 truncate w-full">{p.name}</p>
-                  <p className="text-[10px] uppercase tracking-widest text-gray-500 font-bold mt-0.5 h-4">{p.position}</p>
+                  <p className="text-[10px] uppercase tracking-widest text-muted font-bold mt-0.5 h-4">{p.position}</p>
                   <div className="flex gap-4 mt-3 text-xs">
-                    <span><b className="text-white tabular-nums">{s?.pj ?? 0}</b> <span className="text-gray-500">PJ</span></span>
-                    <span><b className="text-primary tabular-nums">{s?.points ?? 0}</b> <span className="text-gray-500">PTS</span></span>
+                    <span><b className="text-ink tabular-nums">{s?.pj ?? 0}</b> <span className="text-muted">PJ</span></span>
+                    <span><b className="text-primary tabular-nums">{s?.points ?? 0}</b> <span className="text-muted">PTS</span></span>
                   </div>
                 </Link>
                 {isAdmin && (
-                  <button onClick={() => open(p)} className="mt-3 text-xs text-gray-400 hover:text-white flex items-center gap-1">
+                  <button onClick={() => open(p)} className="mt-3 text-xs text-muted hover:text-ink flex items-center gap-1">
                     {contacts[p.id] ? <Mail size={11} className="text-primary" /> : null} Editar
                   </button>
                 )}
@@ -146,7 +146,7 @@ export default function Players() {
           </div>
         )} />
       {isAdmin && players.length > 0 && (
-        <p className="text-xs text-gray-500 -mt-3 mb-6">
+        <p className="text-xs text-muted -mt-3 mb-6">
           {Object.keys(contacts).length} de {players.length} con mail para votar la figura. Los mails solo los ven los admins.
         </p>
       )}
@@ -165,12 +165,12 @@ export default function Players() {
           <div className="flex flex-col items-center gap-2">
             <button type="button" onClick={() => fileRef.current?.click()} className="relative" aria-label="Subir foto">
               <Avatar name={draft.name || '?'} src={draft.photoUrl || undefined} size={80} />
-              <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-black grid place-items-center border-4 border-surface"><Camera size={14} /></span>
+              <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-white grid place-items-center border-4 border-white"><Camera size={14} /></span>
             </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
             <div className="flex gap-3 text-xs">
               <button type="button" onClick={() => fileRef.current?.click()} className="text-primary font-bold">{draft.photoUrl ? 'Cambiar foto' : 'Subir foto'}</button>
-              {draft.photoUrl && <button type="button" onClick={() => setDraft({ ...draft, photoUrl: '' })} className="text-gray-500 hover:text-red-400 flex items-center gap-1"><Trash2 size={11} /> Sacar</button>}
+              {draft.photoUrl && <button type="button" onClick={() => setDraft({ ...draft, photoUrl: '' })} className="text-muted hover:text-loss flex items-center gap-1"><Trash2 size={11} /> Sacar</button>}
             </div>
           </div>
           <div>
@@ -180,7 +180,7 @@ export default function Players() {
           <div>
             <label className="label" htmlFor="pemail">Mail (para votar la figura)</label>
             <input id="pemail" type="email" className="field" placeholder="opcional" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
-            <p className="text-[11px] text-gray-500 mt-1">Si el jugador se une al grupo y dice quién es, se usa el mail de su cuenta.</p>
+            <p className="text-[11px] text-muted mt-1">Si el jugador se une al grupo y dice quién es, se usa el mail de su cuenta.</p>
           </div>
           <div>
             <div>
@@ -199,18 +199,18 @@ export default function Players() {
 
       <Modal open={bulkOpen} onClose={() => setBulkOpen(false)} title="Pegar lista de jugadores">
         <div className="space-y-4">
-          <p className="text-sm text-gray-400">Pegá la lista del grupo de WhatsApp tal cual: un nombre por línea, o separados por comas. Los números y viñetas se ignoran.</p>
+          <p className="text-sm text-muted">Pegá la lista del grupo de WhatsApp tal cual: un nombre por línea, o separados por comas. Los números y viñetas se ignoran.</p>
           <textarea className="field min-h-40 font-mono text-sm" autoFocus value={bulkText} onChange={(e) => setBulkText(e.target.value)}
             placeholder={'1. Juan\n2. Pedro\n3. Tincho ✅\n4. El Ruso'} />
           {bulkNames.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {bulkNames.map((n) => {
                 const exists = known.has(norm(n));
-                return <span key={n} className={exists ? 'px-2.5 py-1 rounded-full text-xs bg-white/5 text-gray-500 line-through' : 'px-2.5 py-1 rounded-full text-xs bg-primary/15 text-primary font-bold'}>{n}</span>;
+                return <span key={n} className={exists ? 'px-2.5 py-1 rounded-sm text-xs bg-paper text-muted line-through' : 'px-2.5 py-1 rounded-sm text-xs bg-primary/15 text-primary font-bold'}>{n}</span>;
               })}
             </div>
           )}
-          {bulkNames.length > bulkNew.length && <p className="text-xs text-gray-500">Los tachados ya existen y no se duplican.</p>}
+          {bulkNames.length > bulkNew.length && <p className="text-xs text-muted">Los tachados ya existen y no se duplican.</p>}
           <Toggle checked={bulkRegular} onChange={setBulkRegular} label="Son del plantel" hint="Desactivalo si son invitados." />
           <Button className="w-full" onClick={saveBulk} loading={saving} disabled={!bulkNew.length}>
             Agregar {bulkNew.length || ''} jugador{bulkNew.length === 1 ? '' : 'es'}

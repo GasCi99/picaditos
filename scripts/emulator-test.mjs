@@ -223,7 +223,7 @@ async function main() {
   await denied('una foto demasiado pesada se rechaza', () => updateDoc(doc(ana.db, 'groups', gid, 'players', pids.Pedro), { photoUrl: 'x'.repeat(130000) }));
   await denied('un extraño no cambia fotos', () => updateDoc(doc(evil.db, 'groups', gid, 'players', pids.Beto), { photoUrl: tinyPhoto }));
 
-  console.log('\nPlan Pro (pago simulado)');
+  console.log('\nSuscripción (pago simulado)');
   await denied('nadie puede ponerse Pro escribiendo directo', () => updateDoc(doc(owner.db, 'groups', gid), { plan: { tier: 'pro', until: 9e12 } }));
   await denied('nadie puede inventar un pago', () => setDoc(doc(collection(owner.db, 'groups', gid, 'payments')), { amount: 1 }));
   await expect('Beto (miembro) no puede pagar Pro', async () => {
@@ -234,7 +234,7 @@ async function main() {
     try { await ana.call('simulateCheckout', { groupId: gid, currency: 'ARS', card: '4000000000000002' }); throw new Error('se permitió'); }
     catch (e) { assert(/rechazado/.test(e.message), e.message); }
   });
-  await expect('Ana (admin) paga Pro con la tarjeta de prueba', () => ana.call('simulateCheckout', { groupId: gid, currency: 'ARS', card: '4242 4242 4242 4242' }));
+  await expect('Ana (admin) paga Pro con la tarjeta de prueba', () => ana.call('simulateCheckout', { groupId: gid, currency: 'ARS', period: 'year', card: '4242 4242 4242 4242' }));
   await expect('el grupo queda Pro por un año', async () => {
     const gg = (await getDoc(doc(anon.db, 'groups', gid))).data();
     const days = (gg.plan.until - Date.now()) / 86400000;
@@ -242,11 +242,11 @@ async function main() {
   });
   await expect('el pago queda registrado y lo ven los admins', async () => {
     const ps = await getDocs(collection(ana.db, 'groups', gid, 'payments'));
-    assert(ps.size === 1 && ps.docs[0].data().amount === 8000 && /simulado/.test(ps.docs[0].data().method), JSON.stringify(ps.docs[0]?.data()));
+    assert(ps.size === 1 && ps.docs[0].data().amount === 24990 && ps.docs[0].data().period === 'year' && /simulado/.test(ps.docs[0].data().method), JSON.stringify(ps.docs[0]?.data()));
   });
   await denied('Beto no ve los pagos', () => getDocs(collection(beto.db, 'groups', gid, 'payments')));
   await expect('pagar de nuevo extiende otro año', async () => {
-    await owner.call('simulateCheckout', { groupId: gid, currency: 'USD', card: '4242424242424242' });
+    await owner.call('simulateCheckout', { groupId: gid, currency: 'USD', period: 'year', card: '4242424242424242' });
     const gg = (await getDoc(doc(anon.db, 'groups', gid))).data();
     assert((gg.plan.until - Date.now()) / 86400000 > 729, JSON.stringify(gg.plan));
   });
@@ -259,6 +259,19 @@ async function main() {
     assert(gg.plan.tier === 'free', JSON.stringify(gg.plan));
   });
   await expect('el admin sigue pudiendo editar la config sin tocar el plan', () => updateDoc(doc(ana.db, 'groups', gid), { votingHours: 48 }));
+
+  console.log('\nSuscripción sin servidor (plan gratis de Firebase, modo prueba)');
+  const simPlan = (tier) => ({ tier, period: 'month', since: Date.now(), until: Date.now() + 31 * 86400000, simulated: true });
+  const simPay = (uid) => ({ amount: 2990, currency: 'ARS', method: 'Mercado Pago (simulado)', period: 'month', byUid: uid, at: Date.now(), simulated: true });
+  await expect('un admin activa la suscripción simulada', () => updateDoc(doc(ana.db, 'groups', gid), { plan: simPlan('pro') }));
+  await expect('y registra el pago simulado a su nombre', () => setDoc(doc(collection(ana.db, 'groups', gid, 'payments')), simPay(ana.uid)));
+  await denied('no puede registrar un pago a nombre de otro', () => setDoc(doc(collection(ana.db, 'groups', gid, 'payments')), simPay(owner.uid)));
+  await denied('un pago sin marcar como simulado se rechaza', () => setDoc(doc(collection(ana.db, 'groups', gid, 'payments')), { ...simPay(ana.uid), simulated: false }));
+  await denied('un plan sin marcar como simulado se rechaza', () => updateDoc(doc(ana.db, 'groups', gid), { plan: { ...simPlan('pro'), simulated: false } }));
+  await denied('un plan con campos de más se rechaza', () => updateDoc(doc(ana.db, 'groups', gid), { plan: { ...simPlan('pro'), hack: 1 } }));
+  await denied('Beto (miembro) no puede activar la suscripción', () => updateDoc(doc(beto.db, 'groups', gid), { plan: simPlan('pro') }));
+  await denied('Beto no puede registrar pagos', () => setDoc(doc(collection(beto.db, 'groups', gid, 'payments')), simPay(beto.uid)));
+  await expect('se cancela volviendo a gratis', () => updateDoc(doc(owner.db, 'groups', gid), { plan: simPlan('free') }));
 
   console.log('\nRecordatorio a los admins');
   // Partido el martes 1/12/2026 23:00 ARG = 2/12 02:00 UTC; termina 03:00; recordatorio desde 04:00 UTC

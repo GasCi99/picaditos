@@ -38,7 +38,7 @@ export function GroupFields({ value: v, onChange }: { value: GroupFieldsValue; o
                 <button type="button" key={d}
                   onClick={() => set('schedule', { ...v.schedule, days: on ? v.schedule.days.filter((x) => x !== i) : [...v.schedule.days, i].sort() })}
                   className={cn('px-3 py-2 rounded-lg text-sm font-semibold border transition-colors',
-                    on ? 'bg-primary/15 border-primary/40 text-primary' : 'border-white/10 text-gray-400 hover:bg-white/5')}>
+                    on ? 'bg-primary/15 border-primary/40 text-primary' : 'border-line text-muted hover:bg-paper')}>
                   {d.slice(0, 3)}
                 </button>
               );
@@ -98,7 +98,7 @@ export function GroupFields({ value: v, onChange }: { value: GroupFieldsValue; o
               <div key={k}>
                 <input type="number" min={0} max={10} className="field text-center font-bold" value={v.points[k]} aria-label={k}
                   onChange={(e) => set('points', { ...v.points, [k]: Math.max(0, Math.min(10, Number(e.target.value) || 0)) })} />
-                <p className="text-[11px] text-gray-500 text-center mt-1 uppercase tracking-wider font-bold">{k === 'win' ? 'Ganar' : k === 'draw' ? 'Empatar' : 'Perder (por ir)'}</p>
+                <p className="text-[11px] text-muted text-center mt-1 uppercase tracking-wider font-bold">{k === 'win' ? 'Ganar' : k === 'draw' ? 'Empatar' : 'Perder (por ir)'}</p>
               </div>
             ))}
           </div>
@@ -108,10 +108,10 @@ export function GroupFields({ value: v, onChange }: { value: GroupFieldsValue; o
       {!SERVER ? (
         <Card className="p-5">
           <p className="font-bold">Mails (próximamente)</p>
-          <p className="text-sm text-gray-400 mt-1">La votación de la figura por mail y el recordatorio para cargar el partido se activan cuando la app esté publicada del todo. Por ahora la figura se elige a mano al cargar el partido.</p>
+          <p className="text-sm text-muted mt-1">La votación de la figura por mail y el recordatorio para cargar el partido se activan cuando la app esté publicada del todo. Por ahora la figura se elige a mano al cargar el partido.</p>
         </Card>
       ) : (
-      <Card className="p-5 divide-y divide-white/5">
+      <Card className="p-5 divide-y divide-line-2">
         <Toggle checked={v.votingEnabled} onChange={(b) => set('votingEnabled', b)}
           label="Votación de la figura por mail"
           hint="Al cargar un partido, a cada jugador con mail le llega un link para votar al mejor. La votación cierra sola." />

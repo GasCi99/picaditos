@@ -8,6 +8,7 @@ import { useGroup } from '@/hooks/useGroup';
 import { useAuth } from '@/services/auth';
 import { addPlayer, createMatch, updateMatch, type MatchInput } from '@/services/db';
 import { Avatar, Button, Card, Empty, PageTitle, TeamBadge, Toggle } from '@/components/ui';
+import { Paywall, TrialBanner } from '@/components/PlanBanner';
 import { lastFinishedOccurrence, localDateStr, nextOccurrence } from '@/lib/schedule';
 import { cn, errorMessage } from '@/lib/utils';
 
@@ -17,12 +18,12 @@ function Stepper({ value, onChange, big }: { value: number; onChange: (n: number
   return (
     <div className="flex items-center gap-1">
       <button type="button" onClick={() => onChange(Math.max(0, value - 1))} aria-label="Restar"
-        className={cn('rounded-lg bg-white/5 hover:bg-white/10 grid place-items-center text-gray-300', big ? 'w-10 h-10' : 'w-7 h-7')}>
+        className={cn('rounded-lg bg-paper hover:bg-paper grid place-items-center text-ink-2', big ? 'w-10 h-10' : 'w-7 h-7')}>
         <Minus size={big ? 18 : 14} />
       </button>
-      <span className={cn('text-center font-black tabular-nums', big ? 'w-12 text-4xl' : 'w-6 text-base', value === 0 && !big && 'text-gray-600')}>{value}</span>
+      <span className={cn('text-center font-black tabular-nums', big ? 'w-12 text-4xl' : 'w-6 text-base', value === 0 && !big && 'text-faint')}>{value}</span>
       <button type="button" onClick={() => onChange(Math.min(99, value + 1))} aria-label="Sumar"
-        className={cn('rounded-lg bg-white/5 hover:bg-white/10 grid place-items-center text-gray-300', big ? 'w-10 h-10' : 'w-7 h-7')}>
+        className={cn('rounded-lg bg-paper hover:bg-paper grid place-items-center text-ink-2', big ? 'w-10 h-10' : 'w-7 h-7')}>
         <Plus size={big ? 18 : 14} />
       </button>
     </div>
@@ -41,7 +42,7 @@ function defaultDate(schedule: Parameters<typeof nextOccurrence>[0]) {
 
 export default function LoadMatch() {
   const { matchId } = useParams();
-  const { group, players, matches, isAdmin, base, nameOf, playersById } = useGroup();
+  const { group, players, matches, isAdmin, base, nameOf, playersById, plan } = useGroup();
   const { user } = useAuth();
   const nav = useNavigate();
   const editing = matchId ? matches.find((m) => m.id === matchId) : undefined;
@@ -83,6 +84,7 @@ export default function LoadMatch() {
 
   if (!isAdmin) return <Empty title="Solo los admins pueden cargar partidos"><Link to={base} className="text-primary">Volver</Link></Empty>;
   if (matchId && !editing) return <Empty title="No encontramos ese partido" />;
+  if (!matchId && !plan.canLoad) return <div className="max-w-3xl mx-auto"><PageTitle title="Cargar partido" subtitle={group.name} /><Paywall /></div>;
 
   const toggle = (id: string, s: Side) =>
     setSide((prev) => {
@@ -169,16 +171,16 @@ export default function LoadMatch() {
         <div className="flex items-center gap-3 mb-3">
           <TeamBadge color={t.color} size={36} />
           <p className="font-black uppercase tracking-tight flex-1">{t.name}</p>
-          <span className="text-xs text-gray-500 font-bold">{ids.length} jug.</span>
+          <span className="text-xs text-muted font-bold">{ids.length} jug.</span>
         </div>
         {ids.length === 0 ? (
-          <p className="text-sm text-gray-600 py-3 text-center">Tocá {s === 'A' ? 'la primera' : 'la segunda'} columna en la lista de jugadores</p>
+          <p className="text-sm text-faint py-3 text-center">Tocá {s === 'A' ? 'la primera' : 'la segunda'} columna en la lista de jugadores</p>
         ) : (
-          <ul className="divide-y divide-white/5">
+          <ul className="divide-y divide-line-2">
             {ids.map((id) => (
               <li key={id} className="flex items-center gap-2 py-2">
                 <span className="flex-1 font-semibold text-sm truncate">{nameOf(id)}</span>
-                <span className="text-[10px] text-gray-500 uppercase font-bold mr-1">Goles</span>
+                <span className="text-[10px] text-muted uppercase font-bold mr-1">Goles</span>
                 <Stepper value={goals[id] || 0} onChange={(n) => setGoals((g) => ({ ...g, [id]: n }))} />
               </li>
             ))}
@@ -193,19 +195,20 @@ export default function LoadMatch() {
       <PageTitle title={editing ? 'Editar partido' : 'Cargar partido'} subtitle={group.name} />
 
       <div className="space-y-5">
+        {!editing && <TrialBanner />}
         {!editing && (
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => setPasteOpen(true)}
-              className="flex flex-col items-start gap-1 p-4 rounded-2xl border border-primary/30 bg-primary/5 hover:bg-primary/10 text-left">
+              className="flex flex-col items-start gap-1 p-4 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 text-left">
               <ClipboardPaste className="text-primary" size={20} />
               <span className="font-bold text-sm">Pegar el partido</span>
-              <span className="text-[11px] text-gray-400 leading-tight">Copiá el mensaje de WhatsApp y listo</span>
+              <span className="text-[11px] text-muted leading-tight">Copiá el mensaje de WhatsApp y listo</span>
             </button>
             <Link to={`${base}/equipos`}
-              className="flex flex-col items-start gap-1 p-4 rounded-2xl border border-white/10 hover:bg-white/5">
-              <Shuffle className="text-gray-300" size={20} />
+              className="flex flex-col items-start gap-1 p-4 rounded-lg border border-line hover:bg-paper">
+              <Shuffle className="text-ink-2" size={20} />
               <span className="font-bold text-sm">Armar equipos</span>
-              <span className="text-[11px] text-gray-400 leading-tight">Pegá quiénes vienen y te los arma parejos</span>
+              <span className="text-[11px] text-muted leading-tight">Pegá quiénes vienen y te los arma parejos</span>
             </Link>
           </div>
         )}
@@ -220,7 +223,7 @@ export default function LoadMatch() {
         <Card className="p-4">
           <div className="flex items-center gap-2 mb-3">
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input className="field pl-9 py-2.5" placeholder="Buscar o agregar invitado…" value={search} onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && list.length === 0 && (e.preventDefault(), quickAdd())} />
             </div>
@@ -228,27 +231,27 @@ export default function LoadMatch() {
               <Button variant="outline" className="py-2.5 px-3" onClick={quickAdd} loading={adding}><UserPlus size={16} /> Agregar</Button>
             )}
           </div>
-          <div className="grid grid-cols-[1fr_auto_auto] gap-x-2 text-[10px] uppercase tracking-widest font-black text-gray-500 px-1 pb-2">
+          <div className="grid grid-cols-[1fr_auto_auto] gap-x-2 text-[10px] uppercase tracking-widest font-black text-muted px-1 pb-2">
             <span>Jugador</span><span className="w-20 text-center truncate">{ta.name}</span><span className="w-20 text-center truncate">{tb.name}</span>
           </div>
-          <div className="max-h-[360px] overflow-y-auto -mx-1 px-1 divide-y divide-white/[0.04]">
+          <div className="max-h-[360px] overflow-y-auto -mx-1 px-1 divide-y divide-line-2">
             {list.map((p) => (
               <div key={p.id} className="grid grid-cols-[1fr_auto_auto] gap-x-2 items-center py-1.5">
                 <span className="flex items-center gap-2 min-w-0">
                   <Avatar name={p.name} src={p.photoUrl} size={26} />
                   <span className="truncate text-sm font-semibold">{p.name}</span>
-                  {!p.regular && <span className="text-[9px] uppercase font-bold text-gray-600">inv.</span>}
+                  {!p.regular && <span className="text-[9px] uppercase font-bold text-faint">inv.</span>}
                 </span>
                 {(['A', 'B'] as const).map((s) => (
                   <button key={s} type="button" onClick={() => toggle(p.id, s)}
                     className={cn('w-20 h-9 rounded-lg border text-xs font-black uppercase transition-colors',
-                      side[p.id] === s ? 'bg-primary/15 border-primary/50 text-primary' : 'border-white/10 text-gray-600 hover:bg-white/5')}>
+                      side[p.id] === s ? 'bg-primary border-primary text-white' : 'border-line text-faint hover:bg-paper')}>
                     {side[p.id] === s ? '✓' : '+'}
                   </button>
                 ))}
               </div>
             ))}
-            {list.length === 0 && <p className="text-sm text-gray-500 text-center py-4">No hay jugadores con ese nombre. Tocá “Agregar” para sumarlo como invitado.</p>}
+            {list.length === 0 && <p className="text-sm text-muted text-center py-4">No hay jugadores con ese nombre. Tocá “Agregar” para sumarlo como invitado.</p>}
           </div>
         </Card>
 
@@ -259,19 +262,19 @@ export default function LoadMatch() {
 
         {/* Resultado */}
         <Card glow className="p-5">
-          <p className="eyebrow text-gray-500 text-center">Resultado</p>
+          <p className="eyebrow text-muted text-center">Resultado</p>
           <div className="flex items-center justify-center gap-4 sm:gap-8 mt-4">
             <div className="flex flex-col items-center gap-2">
-              <span className="text-xs font-black uppercase text-gray-400">{ta.name}</span>
+              <span className="text-xs font-black uppercase text-muted">{ta.name}</span>
               <Stepper big value={score.A} onChange={(n) => setManualScore({ ...score, A: n })} />
             </div>
-            <span className="text-3xl font-black text-gray-600 pt-5">-</span>
+            <span className="text-3xl font-black text-faint pt-5">-</span>
             <div className="flex flex-col items-center gap-2">
-              <span className="text-xs font-black uppercase text-gray-400">{tb.name}</span>
+              <span className="text-xs font-black uppercase text-muted">{tb.name}</span>
               <Stepper big value={score.B} onChange={(n) => setManualScore({ ...score, B: n })} />
             </div>
           </div>
-          <p className="text-[11px] text-gray-500 text-center mt-3">
+          <p className="text-[11px] text-muted text-center mt-3">
             {manualScore
               ? <>Resultado puesto a mano. <button type="button" className="text-primary" onClick={() => setManualScore(null)}>Usar la suma de goles</button></>
               : 'Se calcula solo con los goles de cada jugador. Si no anotaron todos, ajustalo acá.'}
@@ -283,10 +286,10 @@ export default function LoadMatch() {
           <p className="eyebrow text-accent flex items-center gap-2"><Star size={14} /> Figura del partido</p>
           {editing ? (
             editing.voting ? (
-              <p className="text-sm text-gray-400">La figura se define por votación. Podés cerrarla o elegirla a mano desde el detalle del partido.</p>
+              <p className="text-sm text-muted">La figura se define por votación. Podés cerrarla o elegirla a mano desde el detalle del partido.</p>
             ) : null
           ) : !SERVER ? (
-            <p className="text-xs text-gray-500">Elegí la figura tocando su nombre. (La votación por mail se activa cuando la app esté publicada del todo.)</p>
+            <p className="text-xs text-muted">Elegí la figura tocando su nombre. (La votación por mail se activa cuando la app esté publicada del todo.)</p>
           ) : (
             <Toggle checked={voteByMail} onChange={setVoteByMail}
               label="Que la voten los jugadores por mail"
@@ -296,15 +299,15 @@ export default function LoadMatch() {
             <div className="flex flex-wrap gap-2 pt-1">
               {[...teamA, ...teamB].map((id) => (
                 <button key={id} type="button" onClick={() => setMotm(motm === id ? null : id)}
-                  className={cn('px-3 py-2 rounded-full border text-sm font-semibold',
-                    motm === id ? 'border-accent bg-accent/15 text-accent' : 'border-white/10 text-gray-400 hover:bg-white/5')}>
-                  {motm === id && '⭐ '}{playersById.get(id)?.name ?? nameOf(id)}
+                  className={cn('px-3 py-2 rounded-sm border text-sm font-semibold',
+                    motm === id ? 'border-ink bg-ink text-white' : 'border-line text-muted hover:bg-paper')}>
+                  {playersById.get(id)?.name ?? nameOf(id)}
                 </button>
               ))}
-              {teamA.length + teamB.length === 0 && <p className="text-sm text-gray-600">Primero armá los equipos.</p>}
+              {teamA.length + teamB.length === 0 && <p className="text-sm text-faint">Primero armá los equipos.</p>}
             </div>
           )}
-          {voteByMail && !editing && <p className="text-xs text-gray-500 flex items-center gap-1.5"><Vote size={13} /> Los mails de cada jugador se cargan en Jugadores.</p>}
+          {voteByMail && !editing && <p className="text-xs text-muted flex items-center gap-1.5"><Vote size={13} /> Los mails de cada jugador se cargan en Jugadores.</p>}
         </Card>
 
         <Card className="p-4">
@@ -312,7 +315,7 @@ export default function LoadMatch() {
           <textarea id="notes" className="field min-h-20" maxLength={500} placeholder="Ej: se jugó en la cancha 3, golazo de chilena de Nacho…" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Card>
 
-        <div className="fixed md:static bottom-16 inset-x-0 p-4 md:p-0 bg-gradient-to-t from-background via-background to-transparent md:bg-none z-30">
+        <div className="fixed md:static bottom-16 inset-x-0 p-4 md:p-0 bg-paper border-t border-line md:border-0 md:bg-transparent z-30">
           <Button className="w-full py-4 text-base max-w-3xl mx-auto flex" onClick={save} loading={saving}>
             {editing ? 'Guardar cambios' : `Guardar partido · ${score.A} - ${score.B}`}
           </Button>

@@ -1,66 +1,87 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BarChart3, Crown, History, Home, PlusCircle, Settings, Users } from 'lucide-react';
+import { BarChart3, History, Home, Plus, Settings, Users } from 'lucide-react';
 import { AdInterstitial, useEntryInterstitial } from './Ads';
 import { useGroup } from '@/hooks/useGroup';
+import { WEEKDAYS } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export default function GroupLayout() {
-  const { group, base, isAdmin, pro } = useGroup();
+  const { group, base, isAdmin, pro, plan } = useGroup();
   const { pathname } = useLocation();
   // Nunca interrumpir al que carga un partido o al que vota
-  const ad = useEntryInterstitial(!/\/(cargar|votar)/.test(pathname));
+  const ad = useEntryInterstitial(!/\/(cargar|votar|plan|pro)/.test(pathname));
   const items = [
     { to: base, label: 'Inicio', icon: Home, end: true },
     { to: `${base}/tabla`, label: 'Tabla', icon: BarChart3 },
-    ...(isAdmin ? [{ to: `${base}/cargar`, label: 'Cargar', icon: PlusCircle, highlight: true }] : []),
-    { to: `${base}/historial`, label: 'Historial', icon: History },
+    ...(isAdmin ? [{ to: `${base}/cargar`, label: 'Cargar', icon: Plus, highlight: true }] : []),
+    { to: `${base}/historial`, label: 'Partidos', icon: History },
     { to: `${base}/jugadores`, label: 'Jugadores', icon: Users },
     { to: `${base}/ajustes`, label: isAdmin ? 'Ajustes' : 'Grupo', icon: Settings },
   ];
+  const days = group.schedule.days.map((d) => WEEKDAYS[d]).join(' y ');
 
   return (
-    <div className="pb-24 md:pb-10">
-      <div className="border-b border-white/5 bg-surface/40">
-        <div className="max-w-5xl mx-auto px-4 flex items-center gap-6 h-12">
-          <NavLink to={base} end className="font-black tracking-tight truncate text-gray-100 shrink-0 max-w-[60%] md:max-w-[30%]">
-            {group.name}
-          </NavLink>
-          {pro ? (
-            <NavLink to={`${base}/pro`} className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-accent bg-accent/10 border border-accent/25 rounded-full px-2 py-0.5 shrink-0">
-              <Crown size={11} /> Pro
-            </NavLink>
-          ) : isAdmin ? (
-            <NavLink to={`${base}/pro`} className="md:hidden ml-auto text-[11px] font-bold text-accent shrink-0">Pasar a Pro</NavLink>
-          ) : null}
-          <nav className="hidden md:flex gap-1 ml-auto">
-            {items.map(({ to, label, icon: Icon, end, highlight }) => (
+    <div className="pb-24 md:pb-12">
+      <div className="bg-primary text-white">
+        <div className="max-w-5xl mx-auto px-4 pt-4 md:pt-5">
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] text-white/70 font-display uppercase tracking-[0.06em]">
+                {group.sport} · {days} {group.schedule.time} hs
+              </p>
+              <NavLink to={base} end className="block font-display font-extrabold uppercase text-[28px] md:text-[34px] leading-[1.05] truncate">
+                {group.name}
+              </NavLink>
+            </div>
+            {pro ? (
+              <NavLink to={`${base}/plan`} className="mb-1.5 shrink-0 font-display font-bold uppercase text-[12px] tracking-[0.06em] border border-white/40 rounded-sm px-1.5 py-0.5">
+                Suscripto
+              </NavLink>
+            ) : isAdmin && plan.inTrial ? (
+              <NavLink to={`${base}/plan`} className="mb-1.5 shrink-0 font-display font-bold uppercase text-[12px] tracking-[0.06em] bg-white/15 rounded-sm px-1.5 py-0.5">
+                Prueba gratis
+              </NavLink>
+            ) : null}
+          </div>
+          <nav className="hidden md:flex gap-6 mt-3 -mb-px">
+            {items.map(({ to, label, end }) => (
               <NavLink key={to} to={to} end={end}
                 className={({ isActive }) => cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors',
-                  isActive ? 'bg-primary/10 text-primary' : highlight ? 'text-primary hover:bg-primary/10' : 'text-gray-400 hover:text-white hover:bg-white/5',
+                  'font-display font-bold uppercase tracking-[0.05em] text-[15px] pb-2.5 border-b-[3px] transition-colors',
+                  isActive ? 'border-white text-white' : 'border-transparent text-white/65 hover:text-white',
                 )}>
-                <Icon size={16} /> {label}
+                {label}
               </NavLink>
             ))}
           </nav>
+          <div className="md:hidden h-3" />
         </div>
       </div>
 
-      <main className="max-w-5xl mx-auto px-4 pt-6 md:pt-8 animate-fade-up">
+      <main className="max-w-5xl mx-auto px-4 pt-5 md:pt-7 animate-fade-up">
         <Outlet />
       </main>
       <AdInterstitial open={ad.open} onClose={ad.close} />
 
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-xl border-t border-white/5 pb-safe">
-        <div className="flex justify-around h-16">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-line pb-safe">
+        <div className="flex h-[58px]">
           {items.map(({ to, label, icon: Icon, end, highlight }) => (
             <NavLink key={to} to={to} end={end}
               className={({ isActive }) => cn(
-                'flex flex-col items-center justify-center flex-1 gap-1 text-[10px] font-bold uppercase tracking-wide',
-                isActive ? 'text-primary' : highlight ? 'text-primary/80' : 'text-gray-500',
+                'relative flex flex-col items-center justify-center flex-1 gap-0.5 font-display font-semibold uppercase text-[11px] tracking-[0.04em]',
+                isActive ? 'text-primary' : 'text-muted',
               )}>
-              <Icon size={highlight ? 24 : 20} />
-              {label}
+              {({ isActive }) => (
+                <>
+                  {isActive && <span className="absolute top-0 inset-x-3 h-[3px] bg-primary" />}
+                  {highlight ? (
+                    <span className="w-7 h-7 rounded-md bg-primary text-white grid place-items-center"><Icon size={18} strokeWidth={2.5} /></span>
+                  ) : (
+                    <Icon size={20} strokeWidth={isActive ? 2.4 : 1.8} />
+                  )}
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </div>

@@ -61,6 +61,7 @@ export interface GroupPlan {
   /** Vence (ms) */
   until: number;
   since: number;
+  period?: 'month' | 'year';
   /** true mientras los pagos son de prueba */
   simulated: boolean;
 }
@@ -70,7 +71,7 @@ export interface Payment {
   amount: number;
   currency: string;
   method: string;
-  months: number;
+  period: 'month' | 'year';
   byUid: string;
   at: number;
   simulated: boolean;
@@ -145,8 +146,8 @@ export const seasonOf = (m: Pick<Match, 'date'>): number => Number(m.date.slice(
 
 export const DEFAULT_POINTS: PointsConfig = { win: 3, draw: 2, loss: 1 };
 export const DEFAULT_TEAMS: [TeamConfig, TeamConfig] = [
-  { name: 'Claro', color: '#e5e7eb' },
-  { name: 'Oscuro', color: '#1f2937' },
+  { name: 'Claro', color: '#e8e4d8' },
+  { name: 'Oscuro', color: '#1c2a22' },
 ];
 export const POSITIONS: Position[] = ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'];
 export const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];

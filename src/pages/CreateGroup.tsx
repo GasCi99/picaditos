@@ -29,7 +29,7 @@ export default function CreateGroup() {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-black">Creá tu grupo</h1>
-        <p className="text-gray-400 mt-2">Entrá con tu cuenta de Google para crear el grupo y ser su administrador.</p>
+        <p className="text-muted mt-2">Entrá con tu cuenta de Google para crear el grupo y ser su administrador.</p>
         <Button className="mt-6" onClick={() => signIn().catch((e) => toast.error(errorMessage(e)))}>Entrar con Google</Button>
       </div>
     );
@@ -69,12 +69,12 @@ export default function CreateGroup() {
         <div>
           <label className="label" htmlFor="slug">Link del grupo</label>
           <div className="flex items-center field p-0 overflow-hidden">
-            <span className="pl-4 text-gray-500 text-sm whitespace-nowrap">{location.host}/g/</span>
+            <span className="pl-4 text-muted text-sm whitespace-nowrap">{location.host}/g/</span>
             <input id="slug" className="bg-transparent flex-1 py-3 pr-4 outline-none min-w-0" value={slug}
               onChange={(e) => { setSlugEdited(true); setSlug(slugify(e.target.value)); }} />
           </div>
-          {slugTaken && <p className="text-xs text-red-400 mt-1.5">Ese link ya está en uso.</p>}
-          {!slugValid && slug.length > 0 && <p className="text-xs text-gray-500 mt-1.5">Mínimo 3 caracteres: letras, números y guiones.</p>}
+          {slugTaken && <p className="text-xs text-loss mt-1.5">Ese link ya está en uso.</p>}
+          {!slugValid && slug.length > 0 && <p className="text-xs text-muted mt-1.5">Mínimo 3 caracteres: letras, números y guiones.</p>}
         </div>
       </Card>
 
@@ -84,7 +84,7 @@ export default function CreateGroup() {
         <label className="label" htmlFor="players">Jugadores (opcional)</label>
         <textarea id="players" className="field min-h-32" placeholder={'Uno por línea o separados por coma\nJuan\nPedro\nNacho'}
           value={playersText} onChange={(e) => setPlayersText(e.target.value)} />
-        <p className="text-xs text-gray-500 mt-2">Después podés agregar más, ponerles foto, mail y posición.</p>
+        <p className="text-xs text-muted mt-2">Después podés agregar más, ponerles foto, mail y posición.</p>
       </Card>
 
       <Button type="submit" className="w-full py-4 text-base" loading={saving} disabled={!canSave}>Crear grupo</Button>

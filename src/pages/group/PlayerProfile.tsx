@@ -66,7 +66,7 @@ export default function PlayerProfile() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <Link to={`${base}/jugadores`} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white"><ArrowLeft size={16} /> Jugadores</Link>
+      <Link to={`${base}/jugadores`} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft size={16} /> Jugadores</Link>
 
       <Card glow className="p-6 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
         <div className="relative">
@@ -74,7 +74,7 @@ export default function PlayerProfile() {
           {canPhoto && (
             <>
               <button onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Cambiar foto"
-                className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-primary text-black grid place-items-center border-4 border-background hover:scale-105 transition disabled:opacity-60">
+                className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-primary text-white grid place-items-center border-4 border-paper disabled:opacity-60">
                 <Camera size={15} />
               </button>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} />
@@ -83,7 +83,7 @@ export default function PlayerProfile() {
         </div>
         <div className="flex-1">
           <h1 className="text-4xl font-black tracking-tight">{p.name}</h1>
-          <p className="eyebrow text-gray-500 mt-1">{[p.position, p.regular ? 'Plantel' : 'Invitado'].filter(Boolean).join(' · ')}</p>
+          <p className="eyebrow text-muted mt-1">{[p.position, p.regular ? 'Plantel' : 'Invitado'].filter(Boolean).join(' · ')}</p>
           {all && <div className="mt-3 flex justify-center sm:justify-start"><FormDots form={all.form} /></div>}
         </div>
         {member && (
@@ -98,7 +98,7 @@ export default function PlayerProfile() {
           {[['PJ', all.pj], ['PG', all.pg], ['PE', all.pe], ['Goles', all.goals], ['Figura', all.motm], ['% Vic.', pct(all.winRate)]].map(([l, v]) => (
             <Card key={l} className="p-3 text-center">
               <p className="text-2xl font-black tabular-nums">{v}</p>
-              <p className="text-[10px] uppercase tracking-widest text-gray-500 font-bold">{l}</p>
+              <p className="text-[10px] uppercase tracking-widest text-muted font-bold">{l}</p>
             </Card>
           ))}
         </div>
@@ -110,39 +110,39 @@ export default function PlayerProfile() {
         <>
           <div className="grid sm:grid-cols-2 gap-3">
             <Card className="p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-1.5"><Heart size={12} className="text-primary" /> Socio ideal</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted flex items-center gap-1.5"><Heart size={12} className="text-primary" /> Socio ideal</p>
               {ins.bestPartner ? (
                 <Link to={`${base}/jugador/${ins.bestPartner.partner}`} className="flex items-center gap-3 mt-3 hover:text-primary">
                   <Avatar name={nameOf(ins.bestPartner.partner)} src={playersById.get(ins.bestPartner.partner)?.photoUrl} size={36} />
-                  <div className="flex-1 min-w-0"><p className="font-bold truncate">{nameOf(ins.bestPartner.partner)}</p><p className="text-xs text-gray-500">juntos: {rec(ins.bestPartner.rec)}</p></div>
+                  <div className="flex-1 min-w-0"><p className="font-bold truncate">{nameOf(ins.bestPartner.partner)}</p><p className="text-xs text-muted">juntos: {rec(ins.bestPartner.rec)}</p></div>
                   <p className="text-xl font-black text-primary">{Math.round(winPct(ins.bestPartner.rec) * 100)}%</p>
                 </Link>
-              ) : <p className="text-sm text-gray-600 mt-3">Falta jugar más con los mismos.</p>}
+              ) : <p className="text-sm text-faint mt-3">Falta jugar más con los mismos.</p>}
             </Card>
             <Card className="p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-1.5"><Skull size={12} className="text-red-400" /> Su verdugo</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted flex items-center gap-1.5"><Skull size={12} className="text-loss" /> Su verdugo</p>
               {ins.nemesis ? (
                 <Link to={`${base}/jugador/${ins.nemesis.rival}`} className="flex items-center gap-3 mt-3 hover:text-primary">
                   <Avatar name={nameOf(ins.nemesis.rival)} src={playersById.get(ins.nemesis.rival)?.photoUrl} size={36} />
-                  <div className="flex-1 min-w-0"><p className="font-bold truncate">{nameOf(ins.nemesis.rival)}</p><p className="text-xs text-gray-500">en contra: {rec(ins.nemesis.rec)}</p></div>
-                  <p className="text-xl font-black text-red-400">{ins.nemesis.rec.l}-{ins.nemesis.rec.w}</p>
+                  <div className="flex-1 min-w-0"><p className="font-bold truncate">{nameOf(ins.nemesis.rival)}</p><p className="text-xs text-muted">en contra: {rec(ins.nemesis.rec)}</p></div>
+                  <p className="text-xl font-black text-loss">{ins.nemesis.rec.l}-{ins.nemesis.rec.w}</p>
                 </Link>
-              ) : <p className="text-sm text-gray-600 mt-3">Nadie le tiene la mano cambiada.</p>}
+              ) : <p className="text-sm text-faint mt-3">Nadie le tiene la mano cambiada.</p>}
             </Card>
             <Card className="p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-1.5"><Swords size={12} className="text-accent" /> Su cliente</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted flex items-center gap-1.5"><Swords size={12} className="text-accent" /> Su cliente</p>
               {ins.favoriteVictim ? (
                 <Link to={`${base}/jugador/${ins.favoriteVictim.rival}`} className="flex items-center gap-3 mt-3 hover:text-primary">
                   <Avatar name={nameOf(ins.favoriteVictim.rival)} src={playersById.get(ins.favoriteVictim.rival)?.photoUrl} size={36} />
-                  <div className="flex-1 min-w-0"><p className="font-bold truncate">{nameOf(ins.favoriteVictim.rival)}</p><p className="text-xs text-gray-500">en contra: {rec(ins.favoriteVictim.rec)}</p></div>
+                  <div className="flex-1 min-w-0"><p className="font-bold truncate">{nameOf(ins.favoriteVictim.rival)}</p><p className="text-xs text-muted">en contra: {rec(ins.favoriteVictim.rec)}</p></div>
                   <p className="text-xl font-black text-accent">{ins.favoriteVictim.rec.w}-{ins.favoriteVictim.rec.l}</p>
                 </Link>
-              ) : <p className="text-sm text-gray-600 mt-3">Todavía no tiene un cliente fijo.</p>}
+              ) : <p className="text-sm text-faint mt-3">Todavía no tiene un cliente fijo.</p>}
             </Card>
             <Card className="p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 flex items-center gap-1.5"><Flame size={12} className="text-orange-400" /> Racha actual</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted flex items-center gap-1.5"><Flame size={12} className="text-accent" /> Racha actual</p>
               <p className="text-xl font-black mt-3">{streakLabel}</p>
-              <p className="text-xs text-gray-500 mt-1">Mejor: {st.bestWin} ganados seguidos · {st.bestUnbeaten} sin perder</p>
+              <p className="text-xs text-muted mt-1">Mejor: {st.bestWin} ganados seguidos · {st.bestUnbeaten} sin perder</p>
             </Card>
           </div>
 
@@ -155,21 +155,21 @@ export default function PlayerProfile() {
             ].map(([l, v, sub]) => (
               <Card key={l} className="p-3 text-center">
                 <p className="text-2xl font-black tabular-nums">{v}</p>
-                <p className="text-[10px] uppercase tracking-widest text-gray-500 font-bold">{l}</p>
-                <p className="text-[10px] text-gray-600 mt-0.5">{sub}</p>
+                <p className="text-[10px] uppercase tracking-widest text-muted font-bold">{l}</p>
+                <p className="text-[10px] text-faint mt-0.5">{sub}</p>
               </Card>
             ))}
           </div>
 
           <Card className="p-5">
-            <p className="eyebrow text-gray-500 mb-3">Con qué camiseta le va mejor</p>
+            <p className="eyebrow text-muted mb-3">Con qué camiseta le va mejor</p>
             <div className="grid grid-cols-2 gap-4">
               {group.teams.map((t, i) => (
                 <div key={t.name} className="flex items-center gap-3">
                   <span className="w-3 h-10 rounded-full" style={{ background: t.color }} />
                   <div>
                     <p className="font-bold">{t.name}</p>
-                    <p className="text-sm text-gray-400">{ins.byTeam[i].pj ? `${Math.round(winPct(ins.byTeam[i]) * 100)}% · ${rec(ins.byTeam[i])}` : 'sin partidos'}</p>
+                    <p className="text-sm text-muted">{ins.byTeam[i].pj ? `${Math.round(winPct(ins.byTeam[i]) * 100)}% · ${rec(ins.byTeam[i])}` : 'sin partidos'}</p>
                   </div>
                 </div>
               ))}
@@ -181,14 +181,14 @@ export default function PlayerProfile() {
 
       {bySeason.length > 0 && (
         <Card className="p-5">
-          <p className="eyebrow text-gray-500 mb-3">Por temporada</p>
+          <p className="eyebrow text-muted mb-3">Por temporada</p>
           <table className="w-full text-sm">
-            <thead><tr className="text-[10px] uppercase tracking-widest text-gray-500">
-              <th className="text-left py-1">Año</th><th>Pos.</th><th>PJ</th><th>Goles</th><th>⭐</th><th className="text-primary">PTS</th>
+            <thead><tr className="text-[10px] uppercase tracking-widest text-muted">
+              <th className="text-left py-1">Año</th><th>Pos.</th><th>PJ</th><th>Goles</th><th>Fig.</th><th className="text-primary">PTS</th>
             </tr></thead>
             <tbody>
               {bySeason.map(({ y, row, pos }) => (
-                <tr key={y} className="border-t border-white/5 text-center tabular-nums">
+                <tr key={y} className="border-t border-line-2 text-center tabular-nums">
                   <td className="text-left py-2 font-bold">{y}</td><td className={cn(pos === 1 && 'text-accent font-black')}>{pos}°</td>
                   <td>{row!.pj}</td><td>{row!.goals}</td><td>{row!.motm}</td><td className="font-black text-primary">{row!.points}</td>
                 </tr>
@@ -200,22 +200,22 @@ export default function PlayerProfile() {
 
       {played.length > 0 && (
         <Card className="p-5">
-          <p className="eyebrow text-gray-500 mb-3">Partidos</p>
-          <ul className="divide-y divide-white/5">
+          <p className="eyebrow text-muted mb-3">Partidos</p>
+          <ul className="divide-y divide-line-2">
             {played.slice(0, 30).map((m) => {
               const o = outcomeFor(m, playerId)!;
               const inA = m.teamA.includes(playerId);
               return (
                 <li key={m.id}>
-                  <Link to={`${base}/partido/${m.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-white">
+                  <Link to={`${base}/partido/${m.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-ink">
                     <span className={cn('w-6 h-6 rounded-md grid place-items-center text-[11px] font-black',
-                      o === 'W' ? 'bg-primary/15 text-primary' : o === 'D' ? 'bg-white/10 text-gray-300' : 'bg-red-500/15 text-red-400')}>
+                      o === 'W' ? 'bg-primary/15 text-primary' : o === 'D' ? 'bg-paper text-ink-2' : 'bg-loss/10 text-loss')}>
                       {o === 'W' ? 'G' : o === 'D' ? 'E' : 'P'}
                     </span>
-                    <span className="flex-1 text-gray-300 whitespace-nowrap truncate">{formatMatchDate(m.date)}{m.date.slice(0, 4) !== String(new Date().getFullYear()) ? ` ${m.date.slice(0, 4)}` : ''}</span>
-                    <span className="text-gray-500 text-xs hidden sm:inline">{group.teams[inA ? 0 : 1].name}</span>
+                    <span className="flex-1 text-ink-2 whitespace-nowrap truncate">{formatMatchDate(m.date)}{m.date.slice(0, 4) !== String(new Date().getFullYear()) ? ` ${m.date.slice(0, 4)}` : ''}</span>
+                    <span className="text-muted text-xs hidden sm:inline">{group.teams[inA ? 0 : 1].name}</span>
                     <span className="font-bold tabular-nums w-14 text-right">{inA ? `${m.scoreA}-${m.scoreB}` : `${m.scoreB}-${m.scoreA}`}</span>
-                    <span className="w-14 text-right text-xs">{m.goals[playerId] ? `⚽ ${m.goals[playerId]}` : ''}{m.motm === playerId ? ' ⭐' : ''}</span>
+                    <span className="w-14 text-right text-xs">{m.goals[playerId] ? `${m.goals[playerId]} gol${m.goals[playerId] > 1 ? 'es' : ''}` : ''}{m.motm === playerId ? ' · figura' : ''}</span>
                   </Link>
                 </li>
               );

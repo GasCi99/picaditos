@@ -90,17 +90,17 @@ export default function TeamBuilder() {
             <textarea className="field min-h-24 text-sm" value={text} onChange={(e) => setText(e.target.value)}
               placeholder={'Pegá la lista del grupo de WhatsApp:\n1. Juan\n2. Pedro\n3. Nacho…'} />
             <Button variant="outline" className="w-full" disabled={!text.trim()} onClick={readList}><ClipboardPaste size={16} /> Agregar de la lista</Button>
-            <p className="text-xs text-gray-500">O tocá los nombres:</p>
+            <p className="text-xs text-muted">O tocá los nombres:</p>
             <div className="flex flex-wrap gap-2">
               {sorted.map((p) => (
                 <button key={p.id} onClick={() => toggle(p.id)}
-                  className={cn('px-3 py-1.5 rounded-full border text-sm font-semibold transition-colors',
-                    selected.includes(p.id) ? 'border-primary bg-primary/15 text-primary' : 'border-white/10 text-gray-400 hover:bg-white/5')}>
+                  className={cn('px-3 py-1.5 rounded-sm border text-sm font-semibold transition-colors',
+                    selected.includes(p.id) ? 'border-primary bg-primary/15 text-primary' : 'border-line text-muted hover:bg-paper')}>
                   {p.name}
                 </button>
               ))}
               {selected.filter((id) => id.startsWith(NEW)).map((id) => (
-                <button key={id} onClick={() => toggle(id)} className="px-3 py-1.5 rounded-full border border-primary bg-primary/15 text-primary text-sm font-semibold">
+                <button key={id} onClick={() => toggle(id)} className="px-3 py-1.5 rounded-sm border border-primary bg-primary/15 text-primary text-sm font-semibold">
                   + {nameOf(id)}
                 </button>
               ))}
@@ -116,8 +116,8 @@ export default function TeamBuilder() {
         <>
           <Card glow className="p-4 flex items-center justify-between">
             <div>
-              <p className="eyebrow text-gray-500">Qué tan parejo</p>
-              <p className={cn('text-3xl font-black', split.balance >= 90 ? 'text-primary' : split.balance >= 75 ? 'text-accent' : 'text-red-400')}>{split.balance}%</p>
+              <p className="eyebrow text-muted">Qué tan parejo</p>
+              <p className={cn('text-3xl font-black', split.balance >= 90 ? 'text-primary' : split.balance >= 75 ? 'text-accent' : 'text-loss')}>{split.balance}%</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => { const n = seed + 1; setSeed(n); build(n); }}><Shuffle size={16} /> Otra opción</Button>
@@ -130,17 +130,17 @@ export default function TeamBuilder() {
                 <div className="flex items-center gap-3 mb-3">
                   <TeamBadge color={group.teams[t].color} size={36} />
                   <p className="font-black uppercase flex-1">{group.teams[t].name}</p>
-                  <span className="text-xs text-gray-500">{ids.length} jug.</span>
+                  <span className="text-xs text-muted">{ids.length} jug.</span>
                 </div>
                 <ul className="space-y-1.5">
                   {[...ids].sort((a, b) => rating(b) - rating(a)).map((id) => (
                     <li key={id} className="flex items-center gap-2.5">
                       <Avatar name={nameOf(id)} src={playersById.get(id)?.photoUrl} size={28} />
-                      <span className="flex-1 text-sm font-semibold truncate">{nameOf(id)}{isKeeperPlayer(playersById.get(id)) && <span className="text-[10px] text-gray-500 ml-1">ARQ</span>}</span>
-                      <div className="w-16 h-1.5 rounded-full bg-white/5 overflow-hidden" title="Nivel según historial">
+                      <span className="flex-1 text-sm font-semibold truncate">{nameOf(id)}{isKeeperPlayer(playersById.get(id)) && <span className="text-[10px] text-muted ml-1">ARQ</span>}</span>
+                      <div className="w-16 h-1.5 rounded-sm bg-paper overflow-hidden" title="Nivel según historial">
                         <div className="h-full bg-primary/70" style={{ width: `${Math.min(100, (rating(id) / group.points.win) * 100)}%` }} />
                       </div>
-                      <button onClick={() => swap(id)} className="p-1.5 text-gray-500 hover:text-white" aria-label={`Pasar a ${nameOf(id)} al otro equipo`}><ArrowLeftRight size={14} /></button>
+                      <button onClick={() => swap(id)} className="p-1.5 text-muted hover:text-ink" aria-label={`Pasar a ${nameOf(id)} al otro equipo`}><ArrowLeftRight size={14} /></button>
                     </li>
                   ))}
                 </ul>
@@ -156,7 +156,7 @@ export default function TeamBuilder() {
               <Button variant="outline" className="sm:col-span-2" loading={busy} onClick={loadMatch}><PlusCircle size={16} /> Cargar el partido con estos equipos</Button>
             )}
           </div>
-          <p className="text-xs text-gray-500 text-center">El nivel sale de los puntos por partido del último año (los que jugaron poco cuentan como promedio). Los arqueros van separados.</p>
+          <p className="text-xs text-muted text-center">El nivel sale de los puntos por partido del último año (los que jugaron poco cuentan como promedio). Los arqueros van separados.</p>
         </>
       )}
       <AdBanner slot="equipos" />

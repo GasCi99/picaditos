@@ -53,6 +53,7 @@ function GroupRoutes() {
           <Route path="ajustes" element={<Settings />} />
           <Route path="votar/:matchId" element={<Vote />} />
           <Route path="equipos" element={<TeamBuilder />} />
+          <Route path="plan" element={<Pro />} />
           <Route path="pro" element={<Pro />} />
           <Route path="resumen/:year" element={<YearReview />} />
           <Route path="*" element={<Navigate to="." replace />} />
