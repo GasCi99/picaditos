@@ -5,6 +5,11 @@ import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 
 const env = import.meta.env;
 const useEmulators = env.VITE_USE_EMULATORS === 'true';
+/**
+ * Con el plan gratis de Firebase (Spark) no hay Cloud Functions: sin mails, sin votación por mail
+ * y el pago Pro se simula en el navegador. Se apaga con VITE_SERVER=off.
+ */
+export const SERVER = env.VITE_SERVER !== 'off';
 
 const app = initializeApp({
   apiKey: env.VITE_FIREBASE_API_KEY || 'demo-key',

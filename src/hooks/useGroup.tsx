@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { findGroupIdBySlug, subscribeGroup, subscribeMatches, subscribeMyMembership, subscribePlayers } from '@/services/db';
+import { LOCAL_PRO_EVENT, localProUntil, findGroupIdBySlug, subscribeGroup, subscribeMatches, subscribeMyMembership, subscribePlayers } from '@/services/db';
 import { useAuth } from '@/services/auth';
 import type { Group, Match, Member, Player } from '@/lib/types';
 import { sortMatchesDesc } from '@/lib/stats';
@@ -31,7 +31,7 @@ export function GroupProvider({ slug, children, fallback }: { slug: string; chil
   const { user } = useAuth();
   const [gid, setGid] = useState<string | null>(null);
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [group, setGroup] = useState<Group | null>(null);
+  const [rawGroup, setGroup] = useState<Group | null>(null);
   const [players, setPlayers] = useState<Player[] | null>(null);
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [member, setMember] = useState<Member | null>(null);
@@ -63,8 +63,19 @@ export function GroupProvider({ slug, children, fallback }: { slug: string; chil
     return subscribeMyMembership(gid, user.uid, setMember);
   }, [gid, user]);
 
+  // Sin servidor, el Pro de prueba vive en este navegador (ver services/db.ts)
+  const [localTick, setLocalTick] = useState(0);
+  useEffect(() => {
+    const on = () => setLocalTick((t) => t + 1);
+    window.addEventListener(LOCAL_PRO_EVENT, on);
+    return () => window.removeEventListener(LOCAL_PRO_EVENT, on);
+  }, []);
+
   const value = useMemo<GroupCtx | null>(() => {
-    if (!group || !players || !matches) return null;
+    if (!rawGroup || !players || !matches) return null;
+    let group = rawGroup;
+    const localUntil = localProUntil(group.id);
+    if (localUntil) group = { ...group, plan: { tier: localUntil > Date.now() ? 'pro' : 'free', until: localUntil, since: group.plan?.since ?? Date.now(), simulated: true } };
     const playersById = new Map(players.map((p) => [p.id, p]));
     const isAdmin = !!user && group.adminUids.includes(user.uid);
     return {
@@ -75,7 +86,7 @@ export function GroupProvider({ slug, children, fallback }: { slug: string; chil
       base: `/g/${group.slug}`,
       nameOf: (id) => playersById.get(id)?.name ?? 'Jugador borrado',
     };
-  }, [group, players, matches, member, user]);
+  }, [rawGroup, players, matches, member, user, localTick]);
 
   if (state.status !== 'loading' && state.status !== 'ready') return <>{fallback(state)}</>;
   if (!value) return <>{fallback({ status: 'loading' })}</>;

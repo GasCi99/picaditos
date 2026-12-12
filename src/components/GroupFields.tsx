@@ -1,4 +1,5 @@
 import { Card, TeamBadge, Toggle } from './ui';
+import { SERVER } from '@/firebase';
 import { COMMON_TIMEZONES, browserTimezone } from '@/lib/schedule';
 import { DEFAULT_POINTS, DEFAULT_TEAMS, WEEKDAYS, type Group } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -104,6 +105,12 @@ export function GroupFields({ value: v, onChange }: { value: GroupFieldsValue; o
         </div>
       </Card>
 
+      {!SERVER ? (
+        <Card className="p-5">
+          <p className="font-bold">Mails (próximamente)</p>
+          <p className="text-sm text-gray-400 mt-1">La votación de la figura por mail y el recordatorio para cargar el partido se activan cuando la app esté publicada del todo. Por ahora la figura se elige a mano al cargar el partido.</p>
+        </Card>
+      ) : (
       <Card className="p-5 divide-y divide-white/5">
         <Toggle checked={v.votingEnabled} onChange={(b) => set('votingEnabled', b)}
           label="Votación de la figura por mail"
@@ -112,6 +119,7 @@ export function GroupFields({ value: v, onChange }: { value: GroupFieldsValue; o
           label="Recordatorio para cargar el partido"
           hint="Si una hora después del partido no se cargó nada, les llega un mail a los admins." />
       </Card>
+      )}
     </>
   );
 }

@@ -16,7 +16,8 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import type { User } from 'firebase/auth';
-import { db, functions } from '@/firebase';
+import { db, functions, SERVER } from '@/firebase';
+import { PRO_PRICES } from '@/lib/plans';
 import type { Group, Match, Member, Payment, Player } from '@/lib/types';
 import { randomCode } from '@/lib/utils';
 
@@ -292,13 +293,45 @@ export const resendVoteEmails = (p: { groupId: string; matchId: string }) =>
 
 // ---------- Plan Pro (pago simulado) ----------
 
-export const simulateCheckout = (p: { groupId: string; currency: 'ARS' | 'USD'; card: string }) =>
-  httpsCallable<typeof p, { until: number; paymentId: string }>(functions, 'simulateCheckout')(p).then((r) => r.data);
+// Sin servidor (plan gratis de Firebase) el Pro de prueba se guarda solo en este navegador.
+const localKey = (gid: string) => `pic_demo_pro_${gid}`;
+export const LOCAL_PRO_EVENT = 'pic-demo-pro';
+interface LocalPro { until: number; since: number; payments: Payment[] }
+function readLocalPro(gid: string): LocalPro | null {
+  try { return JSON.parse(localStorage.getItem(localKey(gid)) || 'null'); } catch { return null; }
+}
+function writeLocalPro(gid: string, v: LocalPro | null) {
+  try { v ? localStorage.setItem(localKey(gid), JSON.stringify(v)) : localStorage.removeItem(localKey(gid)); } catch { /* sin storage */ }
+  window.dispatchEvent(new Event(LOCAL_PRO_EVENT));
+}
+export const localProUntil = (gid: string) => (SERVER ? 0 : readLocalPro(gid)?.until ?? 0);
 
-export const simulateCancel = (p: { groupId: string }) =>
-  httpsCallable<typeof p, { ok: true }>(functions, 'simulateCancel')(p).then((r) => r.data);
+export const simulateCheckout = async (p: { groupId: string; currency: 'ARS' | 'USD'; card: string }) => {
+  if (SERVER) return httpsCallable<typeof p, { until: number; paymentId: string }>(functions, 'simulateCheckout')(p).then((r) => r.data);
+  if (p.card.replace(/\D/g, '').endsWith('0002')) throw new Error('Pago rechazado (tarjeta de prueba que rechaza).');
+  const now = Date.now();
+  const cur = readLocalPro(p.groupId);
+  const until = Math.max(now, cur?.until ?? 0) + 365 * 86400000;
+  const price = PRO_PRICES[p.currency];
+  const payment: Payment = { id: String(now), amount: price.amount, currency: p.currency, method: `${price.method} (simulado)`, months: 12, byUid: 'local', at: now, simulated: true };
+  writeLocalPro(p.groupId, { until, since: cur?.since ?? now, payments: [payment, ...(cur?.payments ?? [])] });
+  return { until, paymentId: payment.id };
+};
+
+export const simulateCancel = async (p: { groupId: string }) => {
+  if (SERVER) return httpsCallable<typeof p, { ok: true }>(functions, 'simulateCancel')(p).then((r) => r.data);
+  const cur = readLocalPro(p.groupId);
+  writeLocalPro(p.groupId, cur ? { ...cur, until: 0 } : null);
+  return { ok: true as const };
+};
 
 export function subscribePayments(gid: string, cb: (p: Payment[]) => void) {
+  if (!SERVER) {
+    const emit = () => cb(readLocalPro(gid)?.payments ?? []);
+    emit();
+    window.addEventListener(LOCAL_PRO_EVENT, emit);
+    return () => window.removeEventListener(LOCAL_PRO_EVENT, emit);
+  }
   return onSnapshot(
     collection(db, 'groups', gid, 'payments'),
     (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Payment).sort((a, b) => b.at - a.at)),

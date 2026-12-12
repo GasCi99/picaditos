@@ -8,6 +8,7 @@ import { Button, Card, Empty, Modal } from '@/components/ui';
 import { closeVoting, deleteMatch, resendVoteEmails, subscribeLiveTally } from '@/services/db';
 import { cn, errorMessage, formatMatchDate } from '@/lib/utils';
 import { AdInterstitial } from '@/components/Ads';
+import { SERVER } from '@/firebase';
 import { canvasToBlob, drawResultCard, resultText, shareImage, type ShareCardData } from '@/lib/shareCard';
 import type { Match } from '@/lib/types';
 
@@ -141,7 +142,7 @@ export default function MatchDetail() {
           <div className="grid sm:grid-cols-2 gap-2">
             <Link to={`${base}/cargar/${m.id}`}><Button variant="outline" className="w-full"><Pencil size={15} /> Editar partido</Button></Link>
             <Button variant="outline" onClick={() => setPickOpen(true)}><Star size={15} /> {v?.status === 'open' ? 'Cerrar votación' : 'Elegir figura'}</Button>
-            {group.votingEnabled && v?.status !== 'closed' && (
+            {SERVER && group.votingEnabled && v?.status !== 'closed' && (
               <Button variant="outline" loading={busy}
                 onClick={() => run(async () => { const r = await resendVoteEmails({ groupId: group.id, matchId: m.id }); return r; }, v ? 'Mails reenviados a quienes no votaron' : 'Votación iniciada')}>
                 <Mail size={15} /> {v ? 'Reenviar mails de votación' : 'Abrir votación por mail'}

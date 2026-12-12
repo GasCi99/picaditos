@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { SERVER } from '@/firebase';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ClipboardPaste, Minus, Plus, Search, Shuffle, Star, UserPlus, Vote } from 'lucide-react';
 import PasteMatch, { type PasteResult } from '@/components/PasteMatch';
@@ -60,7 +61,7 @@ export default function LoadMatch() {
     editing ? { A: editing.scoreA, B: editing.scoreB } : null,
   );
   const [motm, setMotm] = useState<string | null>(editing?.motm ?? null);
-  const [voteByMail, setVoteByMail] = useState(editing ? editing.voteRequested : group.votingEnabled);
+  const [voteByMail, setVoteByMail] = useState(SERVER && (editing ? editing.voteRequested : group.votingEnabled));
   const [notes, setNotes] = useState(editing?.notes ?? '');
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
@@ -284,6 +285,8 @@ export default function LoadMatch() {
             editing.voting ? (
               <p className="text-sm text-gray-400">La figura se define por votación. Podés cerrarla o elegirla a mano desde el detalle del partido.</p>
             ) : null
+          ) : !SERVER ? (
+            <p className="text-xs text-gray-500">Elegí la figura tocando su nombre. (La votación por mail se activa cuando la app esté publicada del todo.)</p>
           ) : (
             <Toggle checked={voteByMail} onChange={setVoteByMail}
               label="Que la voten los jugadores por mail"
