@@ -62,6 +62,15 @@ firestore.rules      Reglas de seguridad (quién puede leer/escribir qué)
 scripts/             Prueba de punta a punta y datos de ejemplo para los emuladores
 ```
 
+## Versión de prueba publicada
+
+- Página: https://picaditos-futbol.web.app (grupo de ejemplo: https://picaditos-futbol.web.app/g/demo)
+- Proyecto de Firebase `picaditos-futbol`, en el **plan gratis (Spark)**: guarda datos, login con Google y la página.
+  No tiene Cloud Functions, así que se compila con `VITE_SERVER=off` (está en `.env.production`):
+  sin mails, figura elegida a mano y el Pro de prueba guardado en el navegador.
+- Para volver a publicar: `npm run build && firebase deploy --only hosting,firestore`.
+- Para pasar a la versión completa: plan Blaze, sacar `VITE_SERVER=off` y `firebase deploy` (ver abajo).
+
 ## Publicarlo (una sola vez)
 
 1. **Proyecto de Firebase**: en <https://console.firebase.google.com> creá un proyecto nuevo (p. ej. `picaditos-app`)
